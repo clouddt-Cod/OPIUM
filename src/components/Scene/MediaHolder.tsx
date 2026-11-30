@@ -71,6 +71,7 @@ export function MediaHolder({
   const [confirmRemove, setConfirmRemove] = useState(false);
 
   const handlePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType === 'touch') return;
     const rect = event.currentTarget.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
     const relX = (event.clientX - rect.left) / rect.width;

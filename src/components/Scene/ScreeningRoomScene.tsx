@@ -49,7 +49,16 @@ export function ScreeningRoomScene({
 
   const smoothRef = useRef(0);
   const targetRef = useRef(0);
-  const dragRef = useRef<{ startX: number; startTarget: number; moved: boolean } | null>(null);
+  const dragEndedAtRef = useRef(0);
+  const dragRef = useRef<{
+    pointerId: number;
+    startX: number;
+    lastX: number;
+    lastTime: number;
+    velocityX: number;
+    startTarget: number;
+    moved: boolean;
+  } | null>(null);
 
   useEffect(() => {
     const updateSize = () => setIsMobile(window.innerWidth < 768);
@@ -114,7 +123,8 @@ export function ScreeningRoomScene({
           setSmoothIndex(target);
         }
       } else {
-        const next = current + diff * 0.095;
+        const lerpRate = dragRef.current?.moved ? 0.45 : 0.14;
+        const next = current + diff * lerpRate;
         smoothRef.current = next;
         setSmoothIndex(next);
       }
@@ -142,8 +152,9 @@ export function ScreeningRoomScene({
   );
 
   useEffect(() => {
-    if (inspectedId || activeLayer !== 'room') return;
+    if (inspectedId || activeLayer !== 'room' || dragRef.current) return;
     const timer = window.setTimeout(() => {
+      if (dragRef.current) return;
       setTargetIndex((prev) => clampTarget(Math.round(prev)));
     }, 140);
     return () => window.clearTimeout(timer);
@@ -207,33 +218,97 @@ export function ScreeningRoomScene({
   const activeEntry = inspectedEntry ?? focalEntry;
   const backdropUrl = inspectedEntry ? resolveBackdropImageSrc(inspectedEntry.film, 'w1280') : undefined;
 
-  const spacingPx = isMobile ? 256 : 338;
+  const spacingPx = isMobile ? 214 : 338;
+
+  const finishStageDrag = useCallback(
+    (clientX?: number) => {
+      const drag = dragRef.current;
+      if (!drag) return;
+      dragRef.current = null;
+
+      if (!drag.moved) {
+        setTargetIndex((prev) => clampTarget(Math.round(prev)));
+        return;
+      }
+
+      dragEndedAtRef.current = Date.now();
+      const totalDx = (clientX ?? drag.lastX) - drag.startX;
+      const velocity = drag.velocityX;
+      const baseIndex = Math.round(drag.startTarget);
+      const draggedDelta = -totalDx / spacingPx;
+
+      let nextIndex = Math.round(drag.startTarget + draggedDelta);
+      // Ensure quick mobile thumb flicks or intentional swipes always advance cleanly
+      if (nextIndex === baseIndex) {
+        if (velocity < -0.22 || totalDx < -36) {
+          nextIndex = baseIndex + 1;
+        } else if (velocity > 0.22 || totalDx > 36) {
+          nextIndex = baseIndex - 1;
+        }
+      } else if (Math.abs(velocity) > 0.65) {
+        const momentumBoost = velocity < 0 ? 1 : -1;
+        nextIndex += momentumBoost;
+      }
+
+      setTargetIndex(clampTarget(nextIndex));
+    },
+    [clampTarget, spacingPx],
+  );
 
   return (
     <div
       onWheel={handleWheel}
       onPointerDown={(event) => {
         if (activeLayer !== 'room' || inspectedId) return;
+        if (event.pointerType === 'mouse' && event.button !== 0) return;
+        const targetEl = event.target as HTMLElement | null;
+        if (targetEl?.closest('header, footer, nav, a, input, textarea, select')) return;
+
+        const now = performance.now();
         dragRef.current = {
+          pointerId: event.pointerId,
           startX: event.clientX,
+          lastX: event.clientX,
+          lastTime: now,
+          velocityX: 0,
           startTarget: targetRef.current,
           moved: false,
         };
       }}
       onPointerMove={(event) => {
-        if (!dragRef.current || activeLayer !== 'room' || inspectedId) return;
-        const dx = event.clientX - dragRef.current.startX;
-        if (Math.abs(dx) > 6) {
-          dragRef.current.moved = true;
+        const drag = dragRef.current;
+        if (!drag || drag.pointerId !== event.pointerId || activeLayer !== 'room' || inspectedId) {
+          return;
         }
-        if (dragRef.current.moved) {
-          setTargetIndex(clampTarget(dragRef.current.startTarget - dx / spacingPx));
+        const now = performance.now();
+        const dt = Math.max(8, now - drag.lastTime);
+        const instantVel = (event.clientX - drag.lastX) / dt;
+        drag.velocityX = drag.velocityX * 0.45 + instantVel * 0.55;
+        drag.lastX = event.clientX;
+        drag.lastTime = now;
+
+        const dx = event.clientX - drag.startX;
+        if (!drag.moved && Math.abs(dx) > 8) {
+          drag.moved = true;
+          try {
+            event.currentTarget.setPointerCapture(event.pointerId);
+          } catch {
+            // Ignore synthetic pointer events without active pointer id
+          }
+        }
+        if (drag.moved) {
+          setTargetIndex(clampTarget(drag.startTarget - dx / spacingPx));
         }
       }}
-      onPointerUp={() => {
-        if (!dragRef.current) return;
-        dragRef.current = null;
-        setTargetIndex((prev) => clampTarget(Math.round(prev)));
+      onPointerUp={(event) => {
+        if (dragRef.current?.pointerId === event.pointerId) {
+          finishStageDrag(event.clientX);
+        }
+      }}
+      onPointerCancel={(event) => {
+        if (dragRef.current?.pointerId === event.pointerId) {
+          finishStageDrag(event.clientX);
+        }
       }}
       className="relative flex h-screen min-h-[660px] w-full flex-col justify-between overflow-hidden bg-void px-6 py-6 md:px-12 md:py-8"
     >
@@ -401,6 +476,7 @@ export function ScreeningRoomScene({
       <section
         aria-label="Films floating in curved space"
         className="cinema-stage relative z-10 flex flex-1 items-center justify-center"
+        style={{ touchAction: inspectedId ? 'pan-y' : 'none' }}
         onClick={(event) => {
           if (inspectedId && event.target === event.currentTarget) {
             closeInspection();
@@ -474,7 +550,7 @@ export function ScreeningRoomScene({
                 ? 0
                 : isAnyInspected
                   ? 4
-                  : Math.abs(delta) < 0.38
+                  : isMobile || Math.abs(delta) < 0.38
                     ? 0
                     : Math.min(2.0, (Math.abs(delta) - 0.38) * 0.65);
 
@@ -501,7 +577,7 @@ export function ScreeningRoomScene({
                     flippedBack={isInspected && flippedBack}
                     isReadOnly={isReadOnly}
                     onSelectOrInspect={() => {
-                      if (dragRef.current?.moved) return;
+                      if (dragRef.current?.moved || Date.now() - dragEndedAtRef.current < 110) return;
                       if (Math.round(targetRef.current) !== index) {
                         setTargetIndex(index);
                       } else {

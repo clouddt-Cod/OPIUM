@@ -141,13 +141,12 @@
 .cinema-stage {
   perspective: 1550px;
   perspective-origin: 50% 48%;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .holder-shell {
   transform-style: preserve-3d;
-  transition-property: transform, opacity, filter;
-  transition-duration: 720ms;
-  transition-timing-function: var(--ease-cinema);
   will-change: transform, opacity;
 }
 
