@@ -4,6 +4,7 @@ import { useLibrarySnapshot, libraryStore } from '@/data/libraryStore';
 import type { ShelfFilm } from '@/data/types';
 import { buildShelfFilms } from '@/lib/filters';
 import { resolveBackdropImageSrc, scheduleIdlePaletteExtraction } from '@/lib/palette';
+import { sensory } from '@/lib/sensory';
 import { MediaHolder } from '@/components/Scene/MediaHolder';
 
 export type RoomLayer = 'room' | 'index' | 'journal' | 'log' | 'archive';
@@ -49,6 +50,7 @@ export function ScreeningRoomScene({
 
   const smoothRef = useRef(0);
   const targetRef = useRef(0);
+  const prevCenterRef = useRef(0);
   const dragEndedAtRef = useRef(0);
   const dragRef = useRef<{
     pointerId: number;
@@ -57,6 +59,7 @@ export function ScreeningRoomScene({
     lastTime: number;
     velocityX: number;
     startTarget: number;
+    lastDetent: number;
     moved: boolean;
   } | null>(null);
 
@@ -211,6 +214,14 @@ export function ScreeningRoomScene({
   }, [activeLayer, inspectedId, closeInspection, clampTarget, entries]);
 
   const roundedCenterIndex = Math.max(0, Math.min(maxIndex, Math.round(smoothIndex)));
+
+  useEffect(() => {
+    if (prevCenterRef.current !== roundedCenterIndex) {
+      prevCenterRef.current = roundedCenterIndex;
+      sensory.hapticStep();
+    }
+  }, [roundedCenterIndex]);
+
   const focalEntry = entries[roundedCenterIndex] ?? null;
   const inspectedEntry = inspectedId
     ? entries.find((item) => item.film.id === inspectedId) ?? null
@@ -245,7 +256,7 @@ export function ScreeningRoomScene({
         } else if (velocity > 0.22 || totalDx > 36) {
           nextIndex = baseIndex - 1;
         }
-      } else if (Math.abs(velocity) > 0.65) {
+      } else if (Math.abs(velocity) > 1.35) {
         const momentumBoost = velocity < 0 ? 1 : -1;
         nextIndex += momentumBoost;
       }
@@ -272,6 +283,7 @@ export function ScreeningRoomScene({
           lastTime: now,
           velocityX: 0,
           startTarget: targetRef.current,
+          lastDetent: Math.round(targetRef.current),
           moved: false,
         };
       }}
@@ -297,7 +309,14 @@ export function ScreeningRoomScene({
           }
         }
         if (drag.moved) {
-          setTargetIndex(clampTarget(drag.startTarget - dx / spacingPx));
+          const next = clampTarget(drag.startTarget - dx / spacingPx);
+          const nextDetent = Math.round(next);
+          if (nextDetent !== drag.lastDetent) {
+            drag.lastDetent = nextDetent;
+            prevCenterRef.current = nextDetent;
+            sensory.hapticDetent();
+          }
+          setTargetIndex(next);
         }
       }}
       onPointerUp={(event) => {
@@ -310,7 +329,7 @@ export function ScreeningRoomScene({
           finishStageDrag(event.clientX);
         }
       }}
-      className="relative flex h-screen min-h-[660px] w-full flex-col justify-between overflow-hidden bg-void px-6 py-6 md:px-12 md:py-8"
+      className="relative flex h-dvh min-h-[540px] w-full flex-col justify-between overflow-hidden bg-void px-4 pt-3 pb-4 sm:px-6 sm:py-6 md:px-12 md:py-8"
     >
       {/* Sunlit Warm Cream Atelier Ambient Depth */}
       <div
@@ -381,6 +400,7 @@ export function ScreeningRoomScene({
               <button
                 type="button"
                 onClick={() => {
+                  sensory.hapticStep();
                   setCollectionScope('watched');
                   setTargetIndex(0);
                 }}
@@ -395,6 +415,7 @@ export function ScreeningRoomScene({
               <button
                 type="button"
                 onClick={() => {
+                  sensory.hapticStep();
                   setCollectionScope('watchlist');
                   setTargetIndex(0);
                 }}
@@ -515,7 +536,7 @@ export function ScreeningRoomScene({
             ) : null}
           </div>
         ) : (
-          <div className="relative h-[450px] w-full max-w-[1440px] md:h-[510px]">
+          <div className="relative h-[340px] w-full max-w-[1440px] sm:h-[420px] md:h-[510px]">
             {entries.map((entry, index) => {
               const delta = index - smoothIndex;
               if (Math.abs(delta) > 4.4) {
@@ -581,13 +602,20 @@ export function ScreeningRoomScene({
                       if (Math.round(targetRef.current) !== index) {
                         setTargetIndex(index);
                       } else {
+                        sensory.hapticInspect();
                         setInspectedId(entry.film.id);
                         setDiscSlidOut(true);
                         setFlippedBack(false);
                       }
                     }}
-                    onToggleDisc={() => setDiscSlidOut((prev) => !prev)}
-                    onToggleFlip={() => setFlippedBack((prev) => !prev)}
+                    onToggleDisc={() => {
+                      sensory.hapticDisc();
+                      setDiscSlidOut((prev) => !prev);
+                    }}
+                    onToggleFlip={() => {
+                      sensory.hapticFlip();
+                      setFlippedBack((prev) => !prev);
+                    }}
                     onAfterDelete={closeInspection}
                   />
                 </div>
@@ -598,7 +626,7 @@ export function ScreeningRoomScene({
       </section>
 
       {/* Deep Emerald Typography Title Plate on Cream Floor */}
-      <footer className="relative z-20 flex min-h-[128px] flex-col items-center justify-end text-center">
+      <footer className="relative z-20 flex min-h-[90px] flex-col items-center justify-end text-center md:min-h-[128px]">
         {activeEntry ? (
           <div className="max-w-3xl space-y-1.5">
             {activeEntry.film.tagline && inspectedEntry ? (
@@ -610,7 +638,7 @@ export function ScreeningRoomScene({
             <h2
               className="text-ivory"
               style={{
-                fontSize: 'clamp(2.35rem, 4.9vw, 4.25rem)',
+                fontSize: 'clamp(1.75rem, 4.9vw, 4.25rem)',
                 lineHeight: 0.98,
                 letterSpacing: '-0.03em',
               }}

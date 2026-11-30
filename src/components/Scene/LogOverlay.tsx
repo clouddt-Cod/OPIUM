@@ -35,6 +35,7 @@ export function LogOverlay({ onClose, onAddedFilm }: LogOverlayProps) {
   const [privateNote, setPrivateNote] = useState('');
   const [existingMatch, setExistingMatch] = useState<Film | undefined>(undefined);
   const [quickFeedback, setQuickFeedback] = useState<string | null>(null);
+  const [tmdbStatus, setTmdbStatus] = useState<'ok' | 'unconfigured' | 'error'>('ok');
 
   const adapter = useMemo(() => new HttpMetadataAdapter(), []);
   const importer = useMemo(() => new NotesImporter(adapter), [adapter]);
@@ -56,6 +57,7 @@ export function LogOverlay({ onClose, onAddedFilm }: LogOverlayProps) {
       if (active) {
         setExistingMatch(match);
         setSuggestions(candidates.slice(0, 4));
+        setTmdbStatus(adapter.lastStatus);
       }
     }, 220);
 
@@ -173,12 +175,22 @@ export function LogOverlay({ onClose, onAddedFilm }: LogOverlayProps) {
               value={title}
               onChange={(e) => {
                 setTitle(e.target.value);
-                setSelectedCandidate(null);
+                if (selectedCandidate) {
+                  setSelectedCandidate(null);
+                  setYear('');
+                  setDirector('');
+                }
               }}
               placeholder="Start typing a film title..."
               className="font-display w-full bg-transparent text-3xl text-ivory placeholder:text-ash/55 focus:outline-none"
             />
           </div>
+
+          {tmdbStatus === 'unconfigured' && title.trim().length >= 2 && suggestions.length === 0 ? (
+            <p className="text-xs text-ember">
+              Live TMDB search is waiting on Cloudflare&apos;s TMDB_TOKEN secret. You can still enter Year &amp; Director manually below.
+            </p>
+          ) : null}
 
           {suggestions.length > 0 && !selectedCandidate ? (
             <div className="space-y-2 border-b border-emerald/15 pb-4">
@@ -191,9 +203,21 @@ export function LogOverlay({ onClose, onAddedFilm }: LogOverlayProps) {
                     onClick={() => {
                       setSelectedCandidate(cand);
                       setTitle(cand.title);
-                      if (cand.year) setYear(String(cand.year));
-                      if (cand.director) setDirector(cand.director);
+                      setYear(cand.year ? String(cand.year) : '');
+                      setDirector(cand.director ?? '');
                       setSuggestions([]);
+                      void adapter.fetchMovieDetails(cand.tmdbId).then((details) => {
+                        if (!details) return;
+                        setSelectedCandidate((prev) =>
+                          prev && prev.tmdbId === cand.tmdbId ? { ...prev, ...details } : prev,
+                        );
+                        if (details.director) {
+                          setDirector((cur) => cur || details.director || '');
+                        }
+                        if (details.year) {
+                          setYear((cur) => cur || String(details.year));
+                        }
+                      });
                     }}
                     className="flex items-center gap-2.5 text-left text-sm text-ivory hover:text-emerald"
                   >

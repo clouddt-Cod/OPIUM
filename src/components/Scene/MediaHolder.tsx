@@ -3,6 +3,7 @@ import { Heart, Repeat, Star } from 'lucide-react';
 import { libraryStore } from '@/data/libraryStore';
 import type { ShelfFilm } from '@/data/types';
 import { resolvePosterImageSrc } from '@/lib/palette';
+import { sensory } from '@/lib/sensory';
 
 export interface MediaHolderProps {
   entry: ShelfFilm;
@@ -90,6 +91,7 @@ export function MediaHolder({
 
   const handleSetRating = async (starValue: number) => {
     if (isReadOnly) return;
+    sensory.hapticStep();
     const current = rating ?? 0;
     const nextRating =
       current === starValue ? starValue - 0.5 : current === starValue - 0.5 ? 0 : starValue;

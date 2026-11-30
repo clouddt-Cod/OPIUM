@@ -234,6 +234,15 @@ export default {
     const { pathname } = url;
     const hmacSecret = env.SESSION_HMAC_KEY ?? env.OWNER_SECRET;
 
+    if (pathname === '/api/health' && request.method === 'GET') {
+      return jsonResponse({
+        ok: true,
+        hasDb: Boolean(env.DB),
+        hasHmac: Boolean(hmacSecret),
+        hasTmdb: Boolean(env.TMDB_TOKEN),
+      });
+    }
+
     if (pathname === '/api/auth/register' && request.method === 'POST') {
       if (!hmacSecret) {
         return jsonResponse({ error: 'SESSION_HMAC_KEY is not configured.' }, 503);
@@ -373,8 +382,9 @@ export default {
         ? await env.DB.prepare('SELECT id, username, display_name FROM users WHERE username = ?')
             .bind(requestedUser)
             .first<{ id: string; username: string; display_name: string }>()
-        : await env.DB.prepare('SELECT id, username, display_name FROM users ORDER BY created_at ASC LIMIT 1')
-            .first<{ id: string; username: string; display_name: string }>();
+        : await env.DB.prepare(
+            'SELECT u.id, u.username, u.display_name FROM users u WHERE EXISTS (SELECT 1 FROM films f WHERE f.user_id = u.id AND f.deleted_at IS NULL) ORDER BY u.created_at ASC LIMIT 1',
+          ).first<{ id: string; username: string; display_name: string }>();
 
       if (!targetUser) {
         return jsonResponse(
@@ -616,11 +626,56 @@ export default {
       }
     }
 
-    if (pathname.startsWith('/api/tmdb/') && request.method === 'GET') {
-      const claims = await verifySessionCookie(request, hmacSecret);
-      if (!claims) {
-        return jsonResponse({ error: 'Sign in required for TMDB queries.' }, 401);
+    if (pathname === '/api/tmdb/movie' && request.method === 'GET') {
+      if (!env.TMDB_TOKEN) {
+        return jsonResponse({ error: 'TMDB_TOKEN is not configured.' }, 503);
       }
+      const id = url.searchParams.get('id') ?? '';
+      if (!/^\d+$/.test(id)) {
+        return jsonResponse({ error: 'Invalid TMDB movie ID.' }, 400);
+      }
+      const tmdbRes = await fetch(
+        `https://api.themoviedb.org/3/movie/${id}?append_to_response=credits`,
+        {
+          headers: {
+            Authorization: `Bearer ${env.TMDB_TOKEN}`,
+            Accept: 'application/json',
+          },
+        },
+      );
+      if (!tmdbRes.ok) {
+        return jsonResponse({ error: 'TMDB details lookup failed.' }, tmdbRes.status);
+      }
+      const d = (await tmdbRes.json()) as {
+        id?: number;
+        title?: string;
+        release_date?: string;
+        runtime?: number;
+        overview?: string;
+        poster_path?: string;
+        backdrop_path?: string;
+        genres?: Array<{ name?: string }>;
+        credits?: { crew?: Array<{ job?: string; name?: string }> };
+      };
+      const director = (d.credits?.crew ?? []).find((c) => c.job === 'Director')?.name;
+      return jsonResponse(
+        {
+          tmdbId: d.id ?? Number(id),
+          title: d.title,
+          year: d.release_date && d.release_date.length >= 4 ? Number(d.release_date.slice(0, 4)) : undefined,
+          director,
+          runtime: d.runtime || undefined,
+          genres: (d.genres ?? []).map((g) => g.name).filter((g): g is string => Boolean(g)),
+          synopsis: d.overview || undefined,
+          posterPath: d.poster_path || undefined,
+          backdropPath: d.backdrop_path || undefined,
+        },
+        200,
+        { 'Cache-Control': 'public, max-age=86400' },
+      );
+    }
+
+    if (pathname.startsWith('/api/tmdb/') && request.method === 'GET') {
       if (!env.TMDB_TOKEN) {
         return jsonResponse({ error: 'TMDB_TOKEN is not configured.' }, 503);
       }

@@ -164,6 +164,20 @@ export class MockMetadataAdapter implements MetadataPort {
 
 export class HttpMetadataAdapter implements MetadataPort {
   private readonly fallback = new MockMetadataAdapter();
+  public lastStatus: 'ok' | 'unconfigured' | 'error' = 'ok';
+
+  async fetchMovieDetails(tmdbId: number): Promise<Partial<TmdbCandidate> | null> {
+    if (!tmdbId) return null;
+    try {
+      const res = await fetch(`/api/tmdb/movie?id=${encodeURIComponent(String(tmdbId))}`, {
+        credentials: 'include',
+      });
+      if (!res.ok) return null;
+      return (await res.json()) as Partial<TmdbCandidate>;
+    } catch {
+      return null;
+    }
+  }
 
   async searchTitle(title: string, year?: number): Promise<TmdbCandidate[]> {
     const params = new URLSearchParams({ query: title });
@@ -178,8 +192,10 @@ export class HttpMetadataAdapter implements MetadataPort {
         throw new RateLimitError('TMDB paused requests (429). Wait a moment and retry.');
       }
       if (!res.ok) {
+        this.lastStatus = res.status === 503 ? 'unconfigured' : 'error';
         return this.fallback.searchTitle(title, year);
       }
+      this.lastStatus = 'ok';
       const body = (await res.json()) as {
         results?: Array<{
           id?: number;
