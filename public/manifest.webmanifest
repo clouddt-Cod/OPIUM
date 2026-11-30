@@ -1,0 +1,16 @@
+{
+  "name": "The Screening Room",
+  "short_name": "Screening Room",
+  "description": "Personal archival 3D cinema shelf and screening log.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#08080A",
+  "theme_color": "#08080A",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

@@ -1,0 +1,557 @@
+{
+  "10315": {
+    "tmdbId": 10315,
+    "title": "Fantastic Mr. Fox",
+    "year": 2009,
+    "director": "Wes Anderson",
+    "runtime": 87,
+    "tagline": "Dig the life fantastic.",
+    "overview": "The Fantastic Mr. Fox, bored with his current life, plans a heist against the three local farmers. The farmers, tired of sharing their chickens with the sly fox, seek revenge against him and his family.",
+    "posterPath": "/bOVr292mwn3jxr1e0NmUPM1rcjo.jpg",
+    "backdropPath": "/xRxSLhhjPG2D8l0BXi0KdN4IvPt.jpg",
+    "genres": [
+      "Adventure",
+      "Animation",
+      "Comedy",
+      "Family"
+    ]
+  },
+  "120467": {
+    "tmdbId": 120467,
+    "title": "The Grand Budapest Hotel",
+    "year": 2014,
+    "director": "Wes Anderson",
+    "runtime": 100,
+    "tagline": "A murder case of Madam D. with enormous wealth and the most outrageous events surrounding her sudden death!",
+    "overview": "The Grand Budapest Hotel tells of a legendary concierge at a famous European hotel between the wars and his friendship with a young employee who becomes his trusted protege. The story involves the theft and recovery of a priceless Renaissance painting, the battle for an enormous family fortune and the slow and then sudden upheavals that transformed Europe during the first half of the 20th century.",
+    "posterPath": "/eWdyYQreja6JGCzqHWXpWHDrrPo.jpg",
+    "backdropPath": "/jK65srQczOKTpW62wPxwwKztGgE.jpg",
+    "genres": [
+      "Comedy",
+      "Drama"
+    ]
+  },
+  "148265": {
+    "tmdbId": 148265,
+    "title": "Eega",
+    "year": 2012,
+    "director": "S. S. Rajamouli",
+    "runtime": 145,
+    "tagline": "The Ultimate Revenge Story.",
+    "overview": "A passionate flower decorator, Nani, falls for his neighbor, Bindhu, but their budding romance takes an unexpected turn when he crosses paths with Sudeep, a ruthless and powerful businessman.",
+    "posterPath": "/pX7fn4EZrg2YFlV4GNMIfHDOQZ6.jpg",
+    "backdropPath": "/fuCfQ0D2HtNa7kRLFDkPWl87Zs9.jpg",
+    "genres": [
+      "Comedy",
+      "Fantasy",
+      "Romance",
+      "Action"
+    ]
+  },
+  "157336": {
+    "tmdbId": 157336,
+    "title": "Interstellar",
+    "year": 2014,
+    "director": "Christopher Nolan",
+    "runtime": 169,
+    "tagline": "Mankind was born on Earth. It was never meant to die here.",
+    "overview": "The adventures of a group of explorers who make use of a newly discovered wormhole to surpass the limitations on human space travel and conquer the vast distances involved in an interstellar voyage.",
+    "posterPath": "/yQvGrMoipbRoddT0ZR8tPoR7NfX.jpg",
+    "backdropPath": "/8sNiAPPYU14PUepFNeSNGUTiHW.jpg",
+    "genres": [
+      "Adventure",
+      "Drama",
+      "Science Fiction"
+    ]
+  },
+  "324857": {
+    "tmdbId": 324857,
+    "title": "Spider-Man: Into the Spider-Verse",
+    "year": 2018,
+    "director": "Bob Persichetti",
+    "runtime": 117,
+    "tagline": "Enter a universe where more than one wears the mask.",
+    "overview": "Struggling to find his place in the world while juggling school and family, Brooklyn teenager Miles Morales is unexpectedly bitten by a radioactive spider and develops unfathomable powers just like the one and only Spider-Man. While wrestling with the implications of his new abilities, Miles discovers a super collider created by Kingpin, causing others from across the Spider-Verse to enter his dimension.",
+    "posterPath": "/iiZZdoQBEYBv6id8su7ImL0oCbD.jpg",
+    "backdropPath": "/1ntePsIqeklfmrQJqZPncCydsqY.jpg",
+    "genres": [
+      "Animation",
+      "Action",
+      "Adventure",
+      "Science Fiction"
+    ]
+  },
+  "419430": {
+    "tmdbId": 419430,
+    "title": "Get Out",
+    "year": 2017,
+    "director": "Jordan Peele",
+    "runtime": 104,
+    "tagline": "Just because you're invited, doesn't mean you're welcome.",
+    "overview": "Chris and his girlfriend Rose go upstate to visit her parents for the weekend. At first, Chris reads the family's overly accommodating behavior as nervous attempts to deal with their daughter's interracial relationship, but as the weekend progresses, a series of increasingly disturbing discoveries lead him to a truth that he never could have imagined.",
+    "posterPath": "/tFXcEccSQMf3lfhfXKSU9iRBpa3.jpg",
+    "backdropPath": "/bBQHALHRAaaORlPNXv7fNcRXYdx.jpg",
+    "genres": [
+      "Mystery",
+      "Thriller",
+      "Horror"
+    ]
+  },
+  "544795": {
+    "tmdbId": 544795,
+    "title": "C/o Kancharapalem",
+    "year": 2018,
+    "director": "Venkatesh Maha",
+    "runtime": 152,
+    "tagline": "Love has no age, religion, or status.",
+    "overview": "From a schoolboy's crush to a middle-aged bachelor's office romance, four love stories spanning age, religion and status unfold in a small Indian town.",
+    "posterPath": "/fDsN0xMM7OUJohZbCxjMB3JXu8h.jpg",
+    "backdropPath": "/sJPdMcYbHok3ay8dcCTo8vTRCrO.jpg",
+    "genres": [
+      "Drama",
+      "Romance"
+    ]
+  },
+  "545611": {
+    "tmdbId": 545611,
+    "title": "Everything Everywhere All at Once",
+    "year": 2022,
+    "director": "Daniel Scheinert",
+    "runtime": 140,
+    "tagline": "The universe is so much bigger than you realize.",
+    "overview": "An aging Chinese immigrant is swept up in an insane adventure, where she alone can save what's important to her by connecting with the lives she could have led in other universes.",
+    "posterPath": "/u68AjlvlutfEIcpmbYpKcdi09ut.jpg",
+    "backdropPath": "/fIwiFha3WPu5nHkBeMQ4GzEk0Hv.jpg",
+    "genres": [
+      "Action",
+      "Adventure",
+      "Science Fiction"
+    ]
+  },
+  "579974": {
+    "tmdbId": 579974,
+    "title": "RRR",
+    "year": 2022,
+    "director": "S. S. Rajamouli",
+    "runtime": 187,
+    "tagline": "Rise, Roar, Revolt",
+    "overview": "A fictional history of two legendary revolutionaries' journey away from home before they began fighting for their country in the 1920s.",
+    "posterPath": "/wE0I6efAW4cDDmZQWtwZMOW44EJ.jpg",
+    "backdropPath": "/i0Y0wP8H6SRgjr6QmuwbtQbS24D.jpg",
+    "genres": [
+      "Action",
+      "History",
+      "Drama"
+    ]
+  },
+  "592898": {
+    "tmdbId": 592898,
+    "title": "Jersey",
+    "year": 2019,
+    "director": "Gowtam Tinnanuri",
+    "runtime": 160,
+    "tagline": "It is never too late to dream again.",
+    "overview": "After his career fails to take off, a gifted cricketer in his mid-thirties decides that he's not ready to give up quite yet.",
+    "posterPath": "/bU9q9yVtxeBiC0Do27CekHXNE6D.jpg",
+    "backdropPath": "/53CsGhbXKhmzcOQntz7Qs0whQ6g.jpg",
+    "genres": [
+      "Drama"
+    ]
+  },
+  "610482": {
+    "tmdbId": 610482,
+    "title": "Agent Sai Srinivasa Athreya",
+    "year": 2019,
+    "director": "Swaroop RSJ",
+    "runtime": 144,
+    "tagline": "Sherlock Holmes is Fiction, Agent Sai Srinivasa Athreya is Original",
+    "overview": "Agent Sai Srinivasa Athreya is a brilliant, underrated detective from Nellore who runs an agency called FBI which sees no business. He gets more than what he asked for when a case happens to fall right into his lap out of nowhere.",
+    "posterPath": "/jMVfhhWfHLawVp3kd55KBy3VBsW.jpg",
+    "backdropPath": "/s7QvyLoxJ1PWMGasGpqluQqhUT9.jpg",
+    "genres": [
+      "Crime",
+      "Comedy",
+      "Mystery"
+    ]
+  },
+  "894803": {
+    "tmdbId": 894803,
+    "title": "Sita Ramam",
+    "year": 2022,
+    "director": "Hanu Raghavapudi",
+    "runtime": 158,
+    "tagline": "Written in the stars, delivered across borders.",
+    "overview": "Afreen returns to Pakistan to deliver a twenty-year-old letter written by an Indian army lieutenant named Ram to Sita, uncovering an enduring romance shaped by duty and sacrifice.",
+    "posterPath": "/t1O94ZBzsQXJihtVkrsStRLyUDR.jpg",
+    "backdropPath": "/28EqsZDeEAy4VMZfrYbiyJZznKn.jpg",
+    "genres": [
+      "History",
+      "Romance",
+      "Drama"
+    ]
+  },
+  "62": {
+    "tmdbId": 62,
+    "title": "2001: A Space Odyssey",
+    "year": 1968,
+    "director": "Stanley Kubrick",
+    "runtime": 149,
+    "tagline": "An epic drama of adventure and exploration.",
+    "overview": "Humanity finds a mysterious object buried beneath the lunar surface and sets off to find its origins with the help of HAL 9000, the world's most advanced super computer.",
+    "posterPath": "/ve72VxNqjGM69Uky4WTo2bK6rfq.jpg",
+    "backdropPath": "/w5IDXtifKntw0ajv2co7jFlTQDM.jpg",
+    "genres": [
+      "Science Fiction",
+      "Mystery",
+      "Adventure"
+    ]
+  },
+  "240": {
+    "tmdbId": 240,
+    "title": "The Godfather Part II",
+    "year": 1974,
+    "director": "Francis Ford Coppola",
+    "runtime": 202,
+    "tagline": "The rise and fall of the Corleone empire.",
+    "overview": "In the continuing saga of the Corleone crime family, a young Vito Corleone grows up in Sicily and in 1910s New York. In the 1950s, Michael Corleone attempts to expand the family business into Las Vegas, Hollywood and Cuba.",
+    "posterPath": "/8a1lJs7mFyGhGhZZDT1azJUoQiZ.jpg",
+    "backdropPath": "/kGzFbGhp99zva6oZODW5atUtnqi.jpg",
+    "genres": [
+      "Drama",
+      "Crime"
+    ]
+  },
+  "346": {
+    "tmdbId": 346,
+    "title": "Seven Samurai",
+    "year": 1954,
+    "director": "Akira Kurosawa",
+    "runtime": 207,
+    "tagline": "Unmatched for suspense and spectacle!",
+    "overview": "A samurai answers a village's request for protection after he falls on hard times. The town needs protection from bandits, so the samurai gathers six others to help him teach the people how to defend themselves, and the villagers provide the soldiers with food.",
+    "posterPath": "/lOMGc8bnSwQhS4XyE1S99uH8NXf.jpg",
+    "backdropPath": "/qvZ91FwMq6O47VViAr8vZNQz3WI.jpg",
+    "genres": [
+      "Action",
+      "Drama"
+    ]
+  },
+  "426": {
+    "tmdbId": 426,
+    "title": "Vertigo",
+    "year": 1958,
+    "director": "Alfred Hitchcock",
+    "runtime": 128,
+    "tagline": "Alfred Hitchcock engulfs you in a whirlpool of terror and tension!",
+    "overview": "A retired San Francisco detective suffering from acrophobia investigates the strange activities of an old friend's wife, all the while becoming dangerously obsessed with her.",
+    "posterPath": "/15uOEfqBNTVtDUT7hGBVCka0rZz.jpg",
+    "backdropPath": "/rtVwkTqllcmyY4TVOycgVBHppWf.jpg",
+    "genres": [
+      "Mystery",
+      "Romance",
+      "Thriller"
+    ]
+  },
+  "655": {
+    "tmdbId": 655,
+    "title": "Paris, Texas",
+    "year": 1984,
+    "director": "Wim Wenders",
+    "runtime": 145,
+    "tagline": "A place for dreams. A place for heartbreak. A place to pick up the pieces.",
+    "overview": "A man wanders out of the desert not knowing who he is. His brother finds him, and helps to pull his memory back of the life he led before he walked out on his family and disappeared four years earlier.",
+    "posterPath": "/sP27Qm4THyRZyHjHYMfIDtJP6YE.jpg",
+    "backdropPath": "/fWrq3u16gaBJ6nYNWcR3XaOhQPq.jpg",
+    "genres": [
+      "Drama"
+    ]
+  },
+  "769": {
+    "tmdbId": 769,
+    "title": "GoodFellas",
+    "year": 1990,
+    "director": "Martin Scorsese",
+    "runtime": 145,
+    "tagline": "Three decades of life in the mafia.",
+    "overview": "The true story of Henry Hill, a half-Irish, half-Sicilian Brooklyn kid who is adopted by neighbourhood gangsters at an early age and climbs the ranks of a Mafia family under the guidance of Jimmy Conway.",
+    "posterPath": "/9OkCLM73MIU2CrKZbqiT8Ln1wY2.jpg",
+    "backdropPath": "/6qgSKYgkHLL0vAVbsqRfo8KmZgL.jpg",
+    "genres": [
+      "Drama",
+      "Crime"
+    ]
+  },
+  "843": {
+    "tmdbId": 843,
+    "title": "In the Mood for Love",
+    "year": 2000,
+    "director": "Wong Kar-wai",
+    "runtime": 99,
+    "tagline": "Feel the heat, keep the feeling burning, let the sensation explode.",
+    "overview": "In 1960s Hong Kong, two neighbors form an intimate bond after making a discovery about their spouses in this visually stunning tale of unrequited love.",
+    "posterPath": "/8BgGbbWiLNhPtkMkN0gGTnbtvBv.jpg",
+    "backdropPath": "/ffQFnAUm2Uu4RU0nijpjPRf9TBT.jpg",
+    "genres": [
+      "Drama",
+      "Romance"
+    ]
+  },
+  "1398": {
+    "tmdbId": 1398,
+    "title": "Stalker",
+    "year": 1979,
+    "director": "Andrei Tarkovsky",
+    "runtime": 162,
+    "tagline": "There's no need to speak. You must only...concentrate and recall all your past life. When a man thinks of the past, he becomes kinder.",
+    "overview": "Near a gray and unnamed city is the Zone, a place guarded by barbed wire and soldiers, and where the normal laws of physics are victim to frequent anomalies. A stalker guides two men into the Zone, specifically to an area in which deep-seated desires are granted.",
+    "posterPath": "/1qhOyf5C4s9ZdvY8d5JDx9DFMeT.jpg",
+    "backdropPath": "/mCilWem3lYS16WcE5Idje5Q4lIM.jpg",
+    "genres": [
+      "Science Fiction",
+      "Drama"
+    ]
+  },
+  "11104": {
+    "tmdbId": 11104,
+    "title": "Chungking Express",
+    "year": 1994,
+    "director": "Wong Kar-wai",
+    "runtime": 102,
+    "tagline": "If my memory of her has an expiration date, let it be 10,000 years...",
+    "overview": "Two melancholic Hong Kong policemen fall in love: one with a mysterious underworld figure, the other with a beautiful and ethereal server at a late-night restaurant.",
+    "posterPath": "/43I9DcNoCzpyzK8JCkJYpHqHqGG.jpg",
+    "backdropPath": "/8e6avmXiqurj5LHkmdHBq6rc5jm.jpg",
+    "genres": [
+      "Drama",
+      "Comedy",
+      "Romance"
+    ]
+  },
+  "11423": {
+    "tmdbId": 11423,
+    "title": "Memories of Murder",
+    "year": 2003,
+    "director": "Bong Joon Ho",
+    "runtime": 131,
+    "tagline": "The worst of them will stay with you... forever.",
+    "overview": "A sadistic serial rapist and murderer of young women terrorizes a small province in 1980s South Korea. To prevent further crimes, three increasingly desperate detectives with conflicting methods race against time to unravel the violent mind of the killer in a futile effort to solve the case.",
+    "posterPath": "/jcgUjx1QcupGzjntTVlnQ15lHqy.jpg",
+    "backdropPath": "/6Kn6qW3an3DkPl3MahWemTzrjCt.jpg",
+    "genres": [
+      "Crime",
+      "Drama",
+      "Thriller"
+    ]
+  },
+  "11837": {
+    "tmdbId": 11837,
+    "title": "Watership Down",
+    "year": 1978,
+    "director": "Martin Rosen",
+    "runtime": 92,
+    "tagline": "All the world will be your enemy, Prince with a Thousand Enemies, and when they catch you, they will kill you... but first they must catch you.",
+    "overview": "When the warren belonging to a community of rabbits is threatened, a brave group led by Fiver, Bigwig, Blackberry and Hazel leave their homeland in a search of a safe new haven.",
+    "posterPath": "/q9ZcNxfquJbMTd6UfhAlJbmLBts.jpg",
+    "backdropPath": "/fcp2yZ6ZzrV7RVVbU8BSKhOmpzN.jpg",
+    "genres": [
+      "Adventure",
+      "Animation",
+      "Drama"
+    ]
+  },
+  "14626": {
+    "tmdbId": 14626,
+    "title": "Beau Travail",
+    "year": 2000,
+    "director": "Claire Denis",
+    "runtime": 93,
+    "tagline": "Maybe freedom begins with remorse.",
+    "overview": "Foreign Legion officer Galoup recalls his once glorious life, training troops in the Gulf of Djibouti. His existence there was happy, strict and regimented, until the arrival of a promising young recruit, Sentain, plants the seeds of jealousy in Galoup's mind.",
+    "posterPath": "/m3FaQ55Ywk0oUBDrBVarHOcXZw6.jpg",
+    "backdropPath": "/1C84Yg3F2CgGJlOilvXBP8OZCMB.jpg",
+    "genres": [
+      "Drama"
+    ]
+  },
+  "157336": {
+    "tmdbId": 157336,
+    "title": "Interstellar",
+    "year": 2014,
+    "director": "Christopher Nolan",
+    "runtime": 169,
+    "tagline": "Mankind was born on Earth. It was never meant to die here.",
+    "overview": "The adventures of a group of explorers who make use of a newly discovered wormhole to surpass the limitations on human space travel and conquer the vast distances involved in an interstellar voyage.",
+    "posterPath": "/yQvGrMoipbRoddT0ZR8tPoR7NfX.jpg",
+    "backdropPath": "/8sNiAPPYU14PUepFNeSNGUTiHW.jpg",
+    "genres": [
+      "Adventure",
+      "Drama",
+      "Science Fiction"
+    ]
+  },
+  "376867": {
+    "tmdbId": 376867,
+    "title": "Moonlight",
+    "year": 2016,
+    "director": "Barry Jenkins",
+    "runtime": 112,
+    "tagline": "This is the story of a lifetime",
+    "overview": "The tender, heartbreaking story of a young man’s struggle to find himself, told across three defining chapters in his life as he experiences the ecstasy, pain, and beauty of falling in love, while grappling with his own sexuality.",
+    "posterPath": "/qLnfEmPrDjJfPyyddLJPkXmshkp.jpg",
+    "backdropPath": "/jm1oD3eB08LImSwL1LrzF9AJQ5b.jpg",
+    "genres": [
+      "Drama"
+    ]
+  },
+  "391713": {
+    "tmdbId": 391713,
+    "title": "Lady Bird",
+    "year": 2017,
+    "director": "Greta Gerwig",
+    "runtime": 94,
+    "tagline": "Fly away home.",
+    "overview": "Lady Bird McPherson, a strong willed, deeply opinionated, artistic 17 year old comes of age in Sacramento. Her relationship with her mother and her upbringing are questioned and tested as she plans to head off to college.",
+    "posterPath": "/gl66K7zRdtNYGrxyS2YDUP5ASZd.jpg",
+    "backdropPath": "/gDcu0DkF7atjWbJtfpw43yZrNoq.jpg",
+    "genres": [
+      "Drama",
+      "Comedy"
+    ]
+  },
+  "496243": {
+    "tmdbId": 496243,
+    "title": "Parasite",
+    "year": 2019,
+    "director": "Bong Joon Ho",
+    "runtime": 133,
+    "tagline": "Act like you own the place.",
+    "overview": "All unemployed, Ki-taek's family takes peculiar interest in the wealthy and glamorous Parks for their livelihood until they get entangled in an unexpected incident.",
+    "posterPath": "/7IiTTgloJzvGI1TAYymCfbfl3vT.jpg",
+    "backdropPath": "/hiKmpZMGZsrkA3cdce8a7Dpos1j.jpg",
+    "genres": [
+      "Comedy",
+      "Thriller",
+      "Drama"
+    ]
+  },
+  "531428": {
+    "tmdbId": 531428,
+    "title": "Portrait of a Lady on Fire",
+    "year": 2019,
+    "director": "Céline Sciamma",
+    "runtime": 121,
+    "tagline": "Don't regret. Remember.",
+    "overview": "On an isolated island in Brittany at the end of the eighteenth century, a female painter is obliged to paint a wedding portrait of a young woman.",
+    "posterPath": "/2LquGwEhbg3soxSCs9VNyh5VJd9.jpg",
+    "backdropPath": "/ivJ5UzT6IzucLVfbZwCCwiJJoBz.jpg",
+    "genres": [
+      "Drama",
+      "Romance"
+    ]
+  },
+  "660120": {
+    "tmdbId": 660120,
+    "title": "The Worst Person in the World",
+    "year": 2021,
+    "director": "Joachim Trier",
+    "runtime": 128,
+    "tagline": "One woman's quest for love and meaning in the modern world.",
+    "overview": "The chronicles of four years in the life of Julie, a young woman who navigates the troubled waters of her love life and struggles to find her career path, leading her to take a realistic look at who she really is.",
+    "posterPath": "/1NxGNQchGBTHXJ6RShLY1IlZqWn.jpg",
+    "backdropPath": "/woYGBHERSMhIHqmkkRCbCXp81l4.jpg",
+    "genres": [
+      "Drama",
+      "Romance",
+      "Comedy"
+    ]
+  },
+  "666277": {
+    "tmdbId": 666277,
+    "title": "Past Lives",
+    "year": 2023,
+    "director": "Celine Song",
+    "runtime": 106,
+    "tagline": "A heartrending modern romance that confronts notions of destiny, love, and the choices that make a life.",
+    "overview": "After decades apart, childhood friends Nora and Hae Sung are reunited in New York for one fateful weekend as they confront notions of destiny, love, and the choices that make a life.",
+    "posterPath": "/k3waqVXSnvCZWfJYNtdamTgTtTA.jpg",
+    "backdropPath": "/7HR38hMBl23lf38MAN63y4pKsHz.jpg",
+    "genres": [
+      "Drama",
+      "Romance"
+    ]
+  },
+  "758866": {
+    "tmdbId": 758866,
+    "title": "Drive My Car",
+    "year": 2021,
+    "director": "Ryusuke Hamaguchi",
+    "runtime": 179,
+    "tagline": "Go on living.",
+    "overview": "Yusuke Kafuku, a stage actor and director, still unable, after two years, to cope with the loss of his beloved wife, accepts to direct Uncle Vanya at a theater festival in Hiroshima. There he meets Misaki, an introverted young woman, appointed to drive his car. In between rides, secrets from the past and heartfelt confessions will be unveiled.",
+    "posterPath": "/znXps7wPyYq8UDCfeyO2vfEIeRS.jpg",
+    "backdropPath": "/r6aqhlmJmu8Dv5E7QYEruaEXKYm.jpg",
+    "genres": [
+      "Drama"
+    ]
+  },
+  "842544": {
+    "tmdbId": 842544,
+    "title": "Transfusion",
+    "year": 2023,
+    "director": "Matt Nable",
+    "runtime": 105,
+    "tagline": "Blood is blood.",
+    "overview": "Ryan Logan, a former Special Forces operative, is battling to cope with life after the loss of his wife.  He is thrusted into the criminal underworld to keep his only son from being taken from him.",
+    "posterPath": "/bxh5xCCW9Ynfg6EZJWUkc1zqTnr.jpg",
+    "backdropPath": "/7RuGXxFtiSrQlWjgzaMLeT9Uq4l.jpg",
+    "genres": [
+      "Crime",
+      "Action",
+      "Drama"
+    ]
+  },
+  "915935": {
+    "tmdbId": 915935,
+    "title": "Anatomy of a Fall",
+    "year": 2023,
+    "director": "Justine Triet",
+    "runtime": 151,
+    "tagline": "Did she do it?",
+    "overview": "A woman is suspected of her husband's murder, and their blind son faces a moral dilemma as the sole witness.",
+    "posterPath": "/1ho0d4LNZw3Y0voeKmSvPSgJOJ2.jpg",
+    "backdropPath": "/lDVl2jf6VB8ODl1olZ6FLvOV1gX.jpg",
+    "genres": [
+      "Thriller",
+      "Mystery",
+      "Crime"
+    ]
+  },
+  "965150": {
+    "tmdbId": 965150,
+    "title": "Aftersun",
+    "year": 2022,
+    "director": "Charlotte Wells",
+    "runtime": 101,
+    "tagline": "Memory burns.",
+    "overview": "Sophie reflects on the shared joy and private melancholy of a holiday she took with her father twenty years earlier. Memories fill the gaps between camcorder footages as she tries to reconcile the father she knew with the troubled man she didn't.",
+    "posterPath": "/evKz85EKouVbIr51zy5fOtpNRPg.jpg",
+    "backdropPath": "/4jdduww9j5RyzO4ITRcuBFhqNN1.jpg",
+    "genres": [
+      "Drama"
+    ]
+  },
+  "976893": {
+    "tmdbId": 976893,
+    "title": "Perfect Days",
+    "year": 2023,
+    "director": "Wim Wenders",
+    "runtime": 124,
+    "tagline": "In a world of fleeting moments, find the beauty that lasts.",
+    "overview": "Hirayama is content with his life as a toilet cleaner in Tokyo. Outside of his structured routine, he cherishes music on cassette tapes, books, and taking photos of trees. Through unexpected encounters, he reflects on finding beauty in the world.",
+    "posterPath": "/tvUHVSTJV9ITON3oyHaWp7oaAc8.jpg",
+    "backdropPath": "/7WBIaphEm09Z8WFBo85kWGxYYkk.jpg",
+    "genres": [
+      "Drama"
+    ]
+  }
+}
