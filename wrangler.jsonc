@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "opium-screening-room",
+  "name": "opium",
   "main": "worker/index.ts",
   "compatibility_date": "2026-01-01",
   "assets": {
