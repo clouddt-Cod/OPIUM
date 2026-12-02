@@ -338,7 +338,7 @@ export const AccountOverlay: React.FC<AccountOverlayProps> = ({
                     {includeSampleClassics && <Check className="h-3 w-3" />}
                   </span>
                   <span className="text-xs leading-relaxed text-[#053327]">
-                    Include 36 curated Telugu, English &amp; world classics across all genres (editable anytime).
+                    Include 35 curated Telugu, English &amp; world classics across all genres (editable anytime).
                   </span>
                 </label>
               )}

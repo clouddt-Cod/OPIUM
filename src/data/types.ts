@@ -14,6 +14,10 @@ export interface Film {
   backdropPath?: string;
   tagline?: string;
   genres: string[];
+  language?: string;
+  actors?: string[];
+  franchise?: string;
+  devotional?: boolean;
   spineColor: string;
   spineInk?: string;
   paletteExtracted?: boolean;
@@ -80,6 +84,10 @@ export interface FilterState {
   decade: string;
   genre: string;
   director: string;
+  language: string;
+  actor: string;
+  franchise: string;
+  devotional: 'all' | 'devotional' | 'non-devotional';
   minRating: number;
   sortBy: SortField;
   sortDir: 'asc' | 'desc';

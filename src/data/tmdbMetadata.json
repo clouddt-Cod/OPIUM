@@ -1,4 +1,184 @@
 {
+  "62": {
+    "tmdbId": 62,
+    "title": "2001: A Space Odyssey",
+    "year": 1968,
+    "director": "Stanley Kubrick",
+    "runtime": 149,
+    "tagline": "An epic drama of adventure and exploration.",
+    "overview": "Humanity finds a mysterious object buried beneath the lunar surface and sets off to find its origins with the help of HAL 9000, the world's most advanced super computer.",
+    "posterPath": "/ve72VxNqjGM69Uky4WTo2bK6rfq.jpg",
+    "backdropPath": "/w5IDXtifKntw0ajv2co7jFlTQDM.jpg",
+    "genres": [
+      "Science Fiction",
+      "Mystery",
+      "Adventure"
+    ],
+    "language": "English",
+    "actors": [
+      "Keir Dullea",
+      "Gary Lockwood",
+      "William Sylvester",
+      "Douglas Rain"
+    ],
+    "franchise": "The Space Odyssey Series"
+  },
+  "240": {
+    "tmdbId": 240,
+    "title": "The Godfather Part II",
+    "year": 1974,
+    "director": "Francis Ford Coppola",
+    "runtime": 202,
+    "tagline": "The rise and fall of the Corleone empire.",
+    "overview": "In the continuing saga of the Corleone crime family, a young Vito Corleone grows up in Sicily and in 1910s New York. In the 1950s, Michael Corleone attempts to expand the family business into Las Vegas, Hollywood and Cuba.",
+    "posterPath": "/8a1lJs7mFyGhGhZZDT1azJUoQiZ.jpg",
+    "backdropPath": "/kGzFbGhp99zva6oZODW5atUtnqi.jpg",
+    "genres": [
+      "Drama",
+      "Crime"
+    ],
+    "language": "English",
+    "actors": [
+      "Al Pacino",
+      "Robert Duvall",
+      "Diane Keaton",
+      "Robert De Niro"
+    ],
+    "franchise": "The Godfather"
+  },
+  "346": {
+    "tmdbId": 346,
+    "title": "Seven Samurai",
+    "year": 1954,
+    "director": "Akira Kurosawa",
+    "runtime": 207,
+    "tagline": "Unmatched for suspense and spectacle!",
+    "overview": "A samurai answers a village's request for protection after he falls on hard times. The town needs protection from bandits, so the samurai gathers six others to help him teach the people how to defend themselves, and the villagers provide the soldiers with food.",
+    "posterPath": "/lOMGc8bnSwQhS4XyE1S99uH8NXf.jpg",
+    "backdropPath": "/qvZ91FwMq6O47VViAr8vZNQz3WI.jpg",
+    "genres": [
+      "Action",
+      "Drama"
+    ],
+    "language": "Japanese",
+    "actors": [
+      "Toshirō Mifune",
+      "Takashi Shimura",
+      "Yoshio Inaba",
+      "Seiji Miyaguchi"
+    ]
+  },
+  "426": {
+    "tmdbId": 426,
+    "title": "Vertigo",
+    "year": 1958,
+    "director": "Alfred Hitchcock",
+    "runtime": 128,
+    "tagline": "Alfred Hitchcock engulfs you in a whirlpool of terror and tension!",
+    "overview": "A retired San Francisco detective suffering from acrophobia investigates the strange activities of an old friend's wife, all the while becoming dangerously obsessed with her.",
+    "posterPath": "/15uOEfqBNTVtDUT7hGBVCka0rZz.jpg",
+    "backdropPath": "/rtVwkTqllcmyY4TVOycgVBHppWf.jpg",
+    "genres": [
+      "Mystery",
+      "Romance",
+      "Thriller"
+    ],
+    "language": "English",
+    "actors": [
+      "James Stewart",
+      "Kim Novak",
+      "Barbara Bel Geddes",
+      "Tom Helmore"
+    ]
+  },
+  "655": {
+    "tmdbId": 655,
+    "title": "Paris, Texas",
+    "year": 1984,
+    "director": "Wim Wenders",
+    "runtime": 145,
+    "tagline": "A place for dreams. A place for heartbreak. A place to pick up the pieces.",
+    "overview": "A man wanders out of the desert not knowing who he is. His brother finds him, and helps to pull his memory back of the life he led before he walked out on his family and disappeared four years earlier.",
+    "posterPath": "/sP27Qm4THyRZyHjHYMfIDtJP6YE.jpg",
+    "backdropPath": "/fWrq3u16gaBJ6nYNWcR3XaOhQPq.jpg",
+    "genres": [
+      "Drama"
+    ],
+    "language": "English",
+    "actors": [
+      "Harry Dean Stanton",
+      "Nastassja Kinski",
+      "Dean Stockwell",
+      "Hunter Carson"
+    ]
+  },
+  "769": {
+    "tmdbId": 769,
+    "title": "GoodFellas",
+    "year": 1990,
+    "director": "Martin Scorsese",
+    "runtime": 145,
+    "tagline": "Three decades of life in the mafia.",
+    "overview": "The true story of Henry Hill, a half-Irish, half-Sicilian Brooklyn kid who is adopted by neighbourhood gangsters at an early age and climbs the ranks of a Mafia family under the guidance of Jimmy Conway.",
+    "posterPath": "/9OkCLM73MIU2CrKZbqiT8Ln1wY2.jpg",
+    "backdropPath": "/6qgSKYgkHLL0vAVbsqRfo8KmZgL.jpg",
+    "genres": [
+      "Drama",
+      "Crime"
+    ],
+    "language": "English",
+    "actors": [
+      "Robert De Niro",
+      "Ray Liotta",
+      "Joe Pesci",
+      "Lorraine Bracco"
+    ]
+  },
+  "843": {
+    "tmdbId": 843,
+    "title": "In the Mood for Love",
+    "year": 2000,
+    "director": "Wong Kar-wai",
+    "runtime": 99,
+    "tagline": "Feel the heat, keep the feeling burning, let the sensation explode.",
+    "overview": "In 1960s Hong Kong, two neighbors form an intimate bond after making a discovery about their spouses in this visually stunning tale of unrequited love.",
+    "posterPath": "/8BgGbbWiLNhPtkMkN0gGTnbtvBv.jpg",
+    "backdropPath": "/ffQFnAUm2Uu4RU0nijpjPRf9TBT.jpg",
+    "genres": [
+      "Drama",
+      "Romance"
+    ],
+    "language": "Cantonese",
+    "actors": [
+      "Maggie Cheung Man-Yuk",
+      "Tony Leung Chiu-wai",
+      "Siu Ping-lam",
+      "Rebecca Pan Tik-hua"
+    ],
+    "franchise": "Love Trilogy"
+  },
+  "1398": {
+    "tmdbId": 1398,
+    "title": "Stalker",
+    "year": 1979,
+    "director": "Andrei Tarkovsky",
+    "runtime": 162,
+    "tagline": "There's no need to speak. You must only...concentrate and recall all your past life. When a man thinks of the past, he becomes kinder.",
+    "overview": "Near a gray and unnamed city is the Zone, a place guarded by barbed wire and soldiers, and where the normal laws of physics are victim to frequent anomalies. A stalker guides two men into the Zone, specifically to an area in which deep-seated desires are granted.",
+    "posterPath": "/1qhOyf5C4s9ZdvY8d5JDx9DFMeT.jpg",
+    "backdropPath": "/mCilWem3lYS16WcE5Idje5Q4lIM.jpg",
+    "genres": [
+      "Science Fiction",
+      "Drama"
+    ],
+    "language": "Russian",
+    "actors": [
+      "Alisa Freyndlikh",
+      "Aleksandr Kaydanovskiy",
+      "Anatoliy Solonitsyn",
+      "Mykola Hrynko"
+    ]
+  },
   "10315": {
     "tmdbId": 10315,
     "title": "Fantastic Mr. Fox",
@@ -14,6 +194,103 @@
       "Animation",
       "Comedy",
       "Family"
+    ],
+    "language": "English",
+    "actors": [
+      "George Clooney",
+      "Meryl Streep",
+      "Jason Schwartzman",
+      "Eric Chase Anderson"
+    ]
+  },
+  "11104": {
+    "tmdbId": 11104,
+    "title": "Chungking Express",
+    "year": 1994,
+    "director": "Wong Kar-wai",
+    "runtime": 102,
+    "tagline": "If my memory of her has an expiration date, let it be 10,000 years...",
+    "overview": "Two melancholic Hong Kong policemen fall in love: one with a mysterious underworld figure, the other with a beautiful and ethereal server at a late-night restaurant.",
+    "posterPath": "/43I9DcNoCzpyzK8JCkJYpHqHqGG.jpg",
+    "backdropPath": "/8e6avmXiqurj5LHkmdHBq6rc5jm.jpg",
+    "genres": [
+      "Drama",
+      "Comedy",
+      "Romance"
+    ],
+    "language": "Cantonese",
+    "actors": [
+      "Brigitte Lin Ching-hsia",
+      "Takeshi Kaneshiro",
+      "Tony Leung Chiu-wai",
+      "Faye Wong"
+    ]
+  },
+  "11423": {
+    "tmdbId": 11423,
+    "title": "Memories of Murder",
+    "year": 2003,
+    "director": "Bong Joon Ho",
+    "runtime": 131,
+    "tagline": "The worst of them will stay with you... forever.",
+    "overview": "A sadistic serial rapist and murderer of young women terrorizes a small province in 1980s South Korea. To prevent further crimes, three increasingly desperate detectives with conflicting methods race against time to unravel the violent mind of the killer in a futile effort to solve the case.",
+    "posterPath": "/jcgUjx1QcupGzjntTVlnQ15lHqy.jpg",
+    "backdropPath": "/6Kn6qW3an3DkPl3MahWemTzrjCt.jpg",
+    "genres": [
+      "Crime",
+      "Drama",
+      "Thriller"
+    ],
+    "language": "Korean",
+    "actors": [
+      "Song Kang-ho",
+      "Kim Sang-kyung",
+      "Kim Roi-ha",
+      "Song Jae-ho"
+    ]
+  },
+  "11837": {
+    "tmdbId": 11837,
+    "title": "Watership Down",
+    "year": 1978,
+    "director": "Martin Rosen",
+    "runtime": 92,
+    "tagline": "All the world will be your enemy, Prince with a Thousand Enemies, and when they catch you, they will kill you... but first they must catch you.",
+    "overview": "When the warren belonging to a community of rabbits is threatened, a brave group led by Fiver, Bigwig, Blackberry and Hazel leave their homeland in a search of a safe new haven.",
+    "posterPath": "/q9ZcNxfquJbMTd6UfhAlJbmLBts.jpg",
+    "backdropPath": "/fcp2yZ6ZzrV7RVVbU8BSKhOmpzN.jpg",
+    "genres": [
+      "Adventure",
+      "Animation",
+      "Drama"
+    ],
+    "language": "English",
+    "actors": [
+      "John Hurt",
+      "Richard Briers",
+      "Michael Graham Cox",
+      "John Bennett"
+    ]
+  },
+  "14626": {
+    "tmdbId": 14626,
+    "title": "Beau Travail",
+    "year": 2000,
+    "director": "Claire Denis",
+    "runtime": 93,
+    "tagline": "Maybe freedom begins with remorse.",
+    "overview": "Foreign Legion officer Galoup recalls his once glorious life, training troops in the Gulf of Djibouti. His existence there was happy, strict and regimented, until the arrival of a promising young recruit, Sentain, plants the seeds of jealousy in Galoup's mind.",
+    "posterPath": "/m3FaQ55Ywk0oUBDrBVarHOcXZw6.jpg",
+    "backdropPath": "/1C84Yg3F2CgGJlOilvXBP8OZCMB.jpg",
+    "genres": [
+      "Drama"
+    ],
+    "language": "French",
+    "actors": [
+      "Denis Lavant",
+      "Michel Subor",
+      "Grégoire Colin",
+      "Richard Courcet"
     ]
   },
   "120467": {
@@ -29,6 +306,13 @@
     "genres": [
       "Comedy",
       "Drama"
+    ],
+    "language": "English",
+    "actors": [
+      "Ralph Fiennes",
+      "F. Murray Abraham",
+      "Tony Revolori",
+      "Adrien Brody"
     ]
   },
   "148265": {
@@ -46,6 +330,13 @@
       "Fantasy",
       "Romance",
       "Action"
+    ],
+    "language": "Telugu",
+    "actors": [
+      "Kichcha Sudeepa",
+      "Samantha Ruth Prabhu",
+      "Nani",
+      "Adithya Menon"
     ]
   },
   "157336": {
@@ -62,6 +353,13 @@
       "Adventure",
       "Drama",
       "Science Fiction"
+    ],
+    "language": "English",
+    "actors": [
+      "Matthew McConaughey",
+      "Anne Hathaway",
+      "Michael Caine",
+      "Jessica Chastain"
     ]
   },
   "324857": {
@@ -79,6 +377,57 @@
       "Action",
       "Adventure",
       "Science Fiction"
+    ],
+    "language": "English",
+    "actors": [
+      "Shameik Moore",
+      "Jake Johnson",
+      "Hailee Steinfeld",
+      "Mahershala Ali"
+    ],
+    "franchise": "Spider-Man: Spider-Verse"
+  },
+  "376867": {
+    "tmdbId": 376867,
+    "title": "Moonlight",
+    "year": 2016,
+    "director": "Barry Jenkins",
+    "runtime": 112,
+    "tagline": "This is the story of a lifetime",
+    "overview": "The tender, heartbreaking story of a young man’s struggle to find himself, told across three defining chapters in his life as he experiences the ecstasy, pain, and beauty of falling in love, while grappling with his own sexuality.",
+    "posterPath": "/qLnfEmPrDjJfPyyddLJPkXmshkp.jpg",
+    "backdropPath": "/jm1oD3eB08LImSwL1LrzF9AJQ5b.jpg",
+    "genres": [
+      "Drama"
+    ],
+    "language": "English",
+    "actors": [
+      "Trevante Rhodes",
+      "André Holland",
+      "Janelle Monáe",
+      "Ashton Sanders"
+    ]
+  },
+  "391713": {
+    "tmdbId": 391713,
+    "title": "Lady Bird",
+    "year": 2017,
+    "director": "Greta Gerwig",
+    "runtime": 94,
+    "tagline": "Fly away home.",
+    "overview": "Lady Bird McPherson, a strong willed, deeply opinionated, artistic 17 year old comes of age in Sacramento. Her relationship with her mother and her upbringing are questioned and tested as she plans to head off to college.",
+    "posterPath": "/gl66K7zRdtNYGrxyS2YDUP5ASZd.jpg",
+    "backdropPath": "/gDcu0DkF7atjWbJtfpw43yZrNoq.jpg",
+    "genres": [
+      "Drama",
+      "Comedy"
+    ],
+    "language": "English",
+    "actors": [
+      "Saoirse Ronan",
+      "Laurie Metcalf",
+      "Tracy Letts",
+      "Lucas Hedges"
     ]
   },
   "419430": {
@@ -95,327 +444,13 @@
       "Mystery",
       "Thriller",
       "Horror"
-    ]
-  },
-  "544795": {
-    "tmdbId": 544795,
-    "title": "C/o Kancharapalem",
-    "year": 2018,
-    "director": "Venkatesh Maha",
-    "runtime": 152,
-    "tagline": "Love has no age, religion, or status.",
-    "overview": "From a schoolboy's crush to a middle-aged bachelor's office romance, four love stories spanning age, religion and status unfold in a small Indian town.",
-    "posterPath": "/fDsN0xMM7OUJohZbCxjMB3JXu8h.jpg",
-    "backdropPath": "/sJPdMcYbHok3ay8dcCTo8vTRCrO.jpg",
-    "genres": [
-      "Drama",
-      "Romance"
-    ]
-  },
-  "545611": {
-    "tmdbId": 545611,
-    "title": "Everything Everywhere All at Once",
-    "year": 2022,
-    "director": "Daniel Scheinert",
-    "runtime": 140,
-    "tagline": "The universe is so much bigger than you realize.",
-    "overview": "An aging Chinese immigrant is swept up in an insane adventure, where she alone can save what's important to her by connecting with the lives she could have led in other universes.",
-    "posterPath": "/u68AjlvlutfEIcpmbYpKcdi09ut.jpg",
-    "backdropPath": "/fIwiFha3WPu5nHkBeMQ4GzEk0Hv.jpg",
-    "genres": [
-      "Action",
-      "Adventure",
-      "Science Fiction"
-    ]
-  },
-  "579974": {
-    "tmdbId": 579974,
-    "title": "RRR",
-    "year": 2022,
-    "director": "S. S. Rajamouli",
-    "runtime": 187,
-    "tagline": "Rise, Roar, Revolt",
-    "overview": "A fictional history of two legendary revolutionaries' journey away from home before they began fighting for their country in the 1920s.",
-    "posterPath": "/wE0I6efAW4cDDmZQWtwZMOW44EJ.jpg",
-    "backdropPath": "/i0Y0wP8H6SRgjr6QmuwbtQbS24D.jpg",
-    "genres": [
-      "Action",
-      "History",
-      "Drama"
-    ]
-  },
-  "592898": {
-    "tmdbId": 592898,
-    "title": "Jersey",
-    "year": 2019,
-    "director": "Gowtam Tinnanuri",
-    "runtime": 160,
-    "tagline": "It is never too late to dream again.",
-    "overview": "After his career fails to take off, a gifted cricketer in his mid-thirties decides that he's not ready to give up quite yet.",
-    "posterPath": "/bU9q9yVtxeBiC0Do27CekHXNE6D.jpg",
-    "backdropPath": "/53CsGhbXKhmzcOQntz7Qs0whQ6g.jpg",
-    "genres": [
-      "Drama"
-    ]
-  },
-  "610482": {
-    "tmdbId": 610482,
-    "title": "Agent Sai Srinivasa Athreya",
-    "year": 2019,
-    "director": "Swaroop RSJ",
-    "runtime": 144,
-    "tagline": "Sherlock Holmes is Fiction, Agent Sai Srinivasa Athreya is Original",
-    "overview": "Agent Sai Srinivasa Athreya is a brilliant, underrated detective from Nellore who runs an agency called FBI which sees no business. He gets more than what he asked for when a case happens to fall right into his lap out of nowhere.",
-    "posterPath": "/jMVfhhWfHLawVp3kd55KBy3VBsW.jpg",
-    "backdropPath": "/s7QvyLoxJ1PWMGasGpqluQqhUT9.jpg",
-    "genres": [
-      "Crime",
-      "Comedy",
-      "Mystery"
-    ]
-  },
-  "894803": {
-    "tmdbId": 894803,
-    "title": "Sita Ramam",
-    "year": 2022,
-    "director": "Hanu Raghavapudi",
-    "runtime": 158,
-    "tagline": "Written in the stars, delivered across borders.",
-    "overview": "Afreen returns to Pakistan to deliver a twenty-year-old letter written by an Indian army lieutenant named Ram to Sita, uncovering an enduring romance shaped by duty and sacrifice.",
-    "posterPath": "/t1O94ZBzsQXJihtVkrsStRLyUDR.jpg",
-    "backdropPath": "/28EqsZDeEAy4VMZfrYbiyJZznKn.jpg",
-    "genres": [
-      "History",
-      "Romance",
-      "Drama"
-    ]
-  },
-  "62": {
-    "tmdbId": 62,
-    "title": "2001: A Space Odyssey",
-    "year": 1968,
-    "director": "Stanley Kubrick",
-    "runtime": 149,
-    "tagline": "An epic drama of adventure and exploration.",
-    "overview": "Humanity finds a mysterious object buried beneath the lunar surface and sets off to find its origins with the help of HAL 9000, the world's most advanced super computer.",
-    "posterPath": "/ve72VxNqjGM69Uky4WTo2bK6rfq.jpg",
-    "backdropPath": "/w5IDXtifKntw0ajv2co7jFlTQDM.jpg",
-    "genres": [
-      "Science Fiction",
-      "Mystery",
-      "Adventure"
-    ]
-  },
-  "240": {
-    "tmdbId": 240,
-    "title": "The Godfather Part II",
-    "year": 1974,
-    "director": "Francis Ford Coppola",
-    "runtime": 202,
-    "tagline": "The rise and fall of the Corleone empire.",
-    "overview": "In the continuing saga of the Corleone crime family, a young Vito Corleone grows up in Sicily and in 1910s New York. In the 1950s, Michael Corleone attempts to expand the family business into Las Vegas, Hollywood and Cuba.",
-    "posterPath": "/8a1lJs7mFyGhGhZZDT1azJUoQiZ.jpg",
-    "backdropPath": "/kGzFbGhp99zva6oZODW5atUtnqi.jpg",
-    "genres": [
-      "Drama",
-      "Crime"
-    ]
-  },
-  "346": {
-    "tmdbId": 346,
-    "title": "Seven Samurai",
-    "year": 1954,
-    "director": "Akira Kurosawa",
-    "runtime": 207,
-    "tagline": "Unmatched for suspense and spectacle!",
-    "overview": "A samurai answers a village's request for protection after he falls on hard times. The town needs protection from bandits, so the samurai gathers six others to help him teach the people how to defend themselves, and the villagers provide the soldiers with food.",
-    "posterPath": "/lOMGc8bnSwQhS4XyE1S99uH8NXf.jpg",
-    "backdropPath": "/qvZ91FwMq6O47VViAr8vZNQz3WI.jpg",
-    "genres": [
-      "Action",
-      "Drama"
-    ]
-  },
-  "426": {
-    "tmdbId": 426,
-    "title": "Vertigo",
-    "year": 1958,
-    "director": "Alfred Hitchcock",
-    "runtime": 128,
-    "tagline": "Alfred Hitchcock engulfs you in a whirlpool of terror and tension!",
-    "overview": "A retired San Francisco detective suffering from acrophobia investigates the strange activities of an old friend's wife, all the while becoming dangerously obsessed with her.",
-    "posterPath": "/15uOEfqBNTVtDUT7hGBVCka0rZz.jpg",
-    "backdropPath": "/rtVwkTqllcmyY4TVOycgVBHppWf.jpg",
-    "genres": [
-      "Mystery",
-      "Romance",
-      "Thriller"
-    ]
-  },
-  "655": {
-    "tmdbId": 655,
-    "title": "Paris, Texas",
-    "year": 1984,
-    "director": "Wim Wenders",
-    "runtime": 145,
-    "tagline": "A place for dreams. A place for heartbreak. A place to pick up the pieces.",
-    "overview": "A man wanders out of the desert not knowing who he is. His brother finds him, and helps to pull his memory back of the life he led before he walked out on his family and disappeared four years earlier.",
-    "posterPath": "/sP27Qm4THyRZyHjHYMfIDtJP6YE.jpg",
-    "backdropPath": "/fWrq3u16gaBJ6nYNWcR3XaOhQPq.jpg",
-    "genres": [
-      "Drama"
-    ]
-  },
-  "769": {
-    "tmdbId": 769,
-    "title": "GoodFellas",
-    "year": 1990,
-    "director": "Martin Scorsese",
-    "runtime": 145,
-    "tagline": "Three decades of life in the mafia.",
-    "overview": "The true story of Henry Hill, a half-Irish, half-Sicilian Brooklyn kid who is adopted by neighbourhood gangsters at an early age and climbs the ranks of a Mafia family under the guidance of Jimmy Conway.",
-    "posterPath": "/9OkCLM73MIU2CrKZbqiT8Ln1wY2.jpg",
-    "backdropPath": "/6qgSKYgkHLL0vAVbsqRfo8KmZgL.jpg",
-    "genres": [
-      "Drama",
-      "Crime"
-    ]
-  },
-  "843": {
-    "tmdbId": 843,
-    "title": "In the Mood for Love",
-    "year": 2000,
-    "director": "Wong Kar-wai",
-    "runtime": 99,
-    "tagline": "Feel the heat, keep the feeling burning, let the sensation explode.",
-    "overview": "In 1960s Hong Kong, two neighbors form an intimate bond after making a discovery about their spouses in this visually stunning tale of unrequited love.",
-    "posterPath": "/8BgGbbWiLNhPtkMkN0gGTnbtvBv.jpg",
-    "backdropPath": "/ffQFnAUm2Uu4RU0nijpjPRf9TBT.jpg",
-    "genres": [
-      "Drama",
-      "Romance"
-    ]
-  },
-  "1398": {
-    "tmdbId": 1398,
-    "title": "Stalker",
-    "year": 1979,
-    "director": "Andrei Tarkovsky",
-    "runtime": 162,
-    "tagline": "There's no need to speak. You must only...concentrate and recall all your past life. When a man thinks of the past, he becomes kinder.",
-    "overview": "Near a gray and unnamed city is the Zone, a place guarded by barbed wire and soldiers, and where the normal laws of physics are victim to frequent anomalies. A stalker guides two men into the Zone, specifically to an area in which deep-seated desires are granted.",
-    "posterPath": "/1qhOyf5C4s9ZdvY8d5JDx9DFMeT.jpg",
-    "backdropPath": "/mCilWem3lYS16WcE5Idje5Q4lIM.jpg",
-    "genres": [
-      "Science Fiction",
-      "Drama"
-    ]
-  },
-  "11104": {
-    "tmdbId": 11104,
-    "title": "Chungking Express",
-    "year": 1994,
-    "director": "Wong Kar-wai",
-    "runtime": 102,
-    "tagline": "If my memory of her has an expiration date, let it be 10,000 years...",
-    "overview": "Two melancholic Hong Kong policemen fall in love: one with a mysterious underworld figure, the other with a beautiful and ethereal server at a late-night restaurant.",
-    "posterPath": "/43I9DcNoCzpyzK8JCkJYpHqHqGG.jpg",
-    "backdropPath": "/8e6avmXiqurj5LHkmdHBq6rc5jm.jpg",
-    "genres": [
-      "Drama",
-      "Comedy",
-      "Romance"
-    ]
-  },
-  "11423": {
-    "tmdbId": 11423,
-    "title": "Memories of Murder",
-    "year": 2003,
-    "director": "Bong Joon Ho",
-    "runtime": 131,
-    "tagline": "The worst of them will stay with you... forever.",
-    "overview": "A sadistic serial rapist and murderer of young women terrorizes a small province in 1980s South Korea. To prevent further crimes, three increasingly desperate detectives with conflicting methods race against time to unravel the violent mind of the killer in a futile effort to solve the case.",
-    "posterPath": "/jcgUjx1QcupGzjntTVlnQ15lHqy.jpg",
-    "backdropPath": "/6Kn6qW3an3DkPl3MahWemTzrjCt.jpg",
-    "genres": [
-      "Crime",
-      "Drama",
-      "Thriller"
-    ]
-  },
-  "11837": {
-    "tmdbId": 11837,
-    "title": "Watership Down",
-    "year": 1978,
-    "director": "Martin Rosen",
-    "runtime": 92,
-    "tagline": "All the world will be your enemy, Prince with a Thousand Enemies, and when they catch you, they will kill you... but first they must catch you.",
-    "overview": "When the warren belonging to a community of rabbits is threatened, a brave group led by Fiver, Bigwig, Blackberry and Hazel leave their homeland in a search of a safe new haven.",
-    "posterPath": "/q9ZcNxfquJbMTd6UfhAlJbmLBts.jpg",
-    "backdropPath": "/fcp2yZ6ZzrV7RVVbU8BSKhOmpzN.jpg",
-    "genres": [
-      "Adventure",
-      "Animation",
-      "Drama"
-    ]
-  },
-  "14626": {
-    "tmdbId": 14626,
-    "title": "Beau Travail",
-    "year": 2000,
-    "director": "Claire Denis",
-    "runtime": 93,
-    "tagline": "Maybe freedom begins with remorse.",
-    "overview": "Foreign Legion officer Galoup recalls his once glorious life, training troops in the Gulf of Djibouti. His existence there was happy, strict and regimented, until the arrival of a promising young recruit, Sentain, plants the seeds of jealousy in Galoup's mind.",
-    "posterPath": "/m3FaQ55Ywk0oUBDrBVarHOcXZw6.jpg",
-    "backdropPath": "/1C84Yg3F2CgGJlOilvXBP8OZCMB.jpg",
-    "genres": [
-      "Drama"
-    ]
-  },
-  "157336": {
-    "tmdbId": 157336,
-    "title": "Interstellar",
-    "year": 2014,
-    "director": "Christopher Nolan",
-    "runtime": 169,
-    "tagline": "Mankind was born on Earth. It was never meant to die here.",
-    "overview": "The adventures of a group of explorers who make use of a newly discovered wormhole to surpass the limitations on human space travel and conquer the vast distances involved in an interstellar voyage.",
-    "posterPath": "/yQvGrMoipbRoddT0ZR8tPoR7NfX.jpg",
-    "backdropPath": "/8sNiAPPYU14PUepFNeSNGUTiHW.jpg",
-    "genres": [
-      "Adventure",
-      "Drama",
-      "Science Fiction"
-    ]
-  },
-  "376867": {
-    "tmdbId": 376867,
-    "title": "Moonlight",
-    "year": 2016,
-    "director": "Barry Jenkins",
-    "runtime": 112,
-    "tagline": "This is the story of a lifetime",
-    "overview": "The tender, heartbreaking story of a young man’s struggle to find himself, told across three defining chapters in his life as he experiences the ecstasy, pain, and beauty of falling in love, while grappling with his own sexuality.",
-    "posterPath": "/qLnfEmPrDjJfPyyddLJPkXmshkp.jpg",
-    "backdropPath": "/jm1oD3eB08LImSwL1LrzF9AJQ5b.jpg",
-    "genres": [
-      "Drama"
-    ]
-  },
-  "391713": {
-    "tmdbId": 391713,
-    "title": "Lady Bird",
-    "year": 2017,
-    "director": "Greta Gerwig",
-    "runtime": 94,
-    "tagline": "Fly away home.",
-    "overview": "Lady Bird McPherson, a strong willed, deeply opinionated, artistic 17 year old comes of age in Sacramento. Her relationship with her mother and her upbringing are questioned and tested as she plans to head off to college.",
-    "posterPath": "/gl66K7zRdtNYGrxyS2YDUP5ASZd.jpg",
-    "backdropPath": "/gDcu0DkF7atjWbJtfpw43yZrNoq.jpg",
-    "genres": [
-      "Drama",
-      "Comedy"
+    ],
+    "language": "English",
+    "actors": [
+      "Daniel Kaluuya",
+      "Allison Williams",
+      "Catherine Keener",
+      "Bradley Whitford"
     ]
   },
   "496243": {
@@ -432,6 +467,13 @@
       "Comedy",
       "Thriller",
       "Drama"
+    ],
+    "language": "Korean",
+    "actors": [
+      "Song Kang-ho",
+      "Lee Sun-kyun",
+      "Cho Yeo-jeong",
+      "Choi Woo-shik"
     ]
   },
   "531428": {
@@ -447,6 +489,125 @@
     "genres": [
       "Drama",
       "Romance"
+    ],
+    "language": "French",
+    "actors": [
+      "Noémie Merlant",
+      "Adèle Haenel",
+      "Luàna Bajrami",
+      "Valeria Golino"
+    ]
+  },
+  "544795": {
+    "tmdbId": 544795,
+    "title": "C/o Kancharapalem",
+    "year": 2018,
+    "director": "Venkatesh Maha",
+    "runtime": 152,
+    "tagline": "Love has no age, religion, or status.",
+    "overview": "From a schoolboy's crush to a middle-aged bachelor's office romance, four love stories spanning age, religion and status unfold in a small Indian town.",
+    "posterPath": "/fDsN0xMM7OUJohZbCxjMB3JXu8h.jpg",
+    "backdropPath": "/sJPdMcYbHok3ay8dcCTo8vTRCrO.jpg",
+    "genres": [
+      "Drama",
+      "Romance"
+    ],
+    "language": "Telugu",
+    "actors": [
+      "Kancharapalem Raju",
+      "Radha Bessy",
+      "Kesava Karri",
+      "Nitya Sri"
+    ]
+  },
+  "545611": {
+    "tmdbId": 545611,
+    "title": "Everything Everywhere All at Once",
+    "year": 2022,
+    "director": "Daniel Scheinert",
+    "runtime": 140,
+    "tagline": "The universe is so much bigger than you realize.",
+    "overview": "An aging Chinese immigrant is swept up in an insane adventure, where she alone can save what's important to her by connecting with the lives she could have led in other universes.",
+    "posterPath": "/u68AjlvlutfEIcpmbYpKcdi09ut.jpg",
+    "backdropPath": "/fIwiFha3WPu5nHkBeMQ4GzEk0Hv.jpg",
+    "genres": [
+      "Action",
+      "Adventure",
+      "Science Fiction"
+    ],
+    "language": "English",
+    "actors": [
+      "Michelle Yeoh",
+      "Stephanie Hsu",
+      "Ke Huy Quan",
+      "James Hong"
+    ]
+  },
+  "579974": {
+    "tmdbId": 579974,
+    "title": "RRR",
+    "year": 2022,
+    "director": "S. S. Rajamouli",
+    "runtime": 187,
+    "tagline": "Rise, Roar, Revolt",
+    "overview": "A fictional history of two legendary revolutionaries' journey away from home before they began fighting for their country in the 1920s.",
+    "posterPath": "/wE0I6efAW4cDDmZQWtwZMOW44EJ.jpg",
+    "backdropPath": "/i0Y0wP8H6SRgjr6QmuwbtQbS24D.jpg",
+    "genres": [
+      "Action",
+      "History",
+      "Drama"
+    ],
+    "language": "Telugu",
+    "actors": [
+      "N.T. Rama Rao Jr.",
+      "Ram Charan",
+      "Olivia Morris",
+      "Ray Stevenson"
+    ]
+  },
+  "592898": {
+    "tmdbId": 592898,
+    "title": "Jersey",
+    "year": 2019,
+    "director": "Gowtam Tinnanuri",
+    "runtime": 160,
+    "tagline": "It is never too late to dream again.",
+    "overview": "After his career fails to take off, a gifted cricketer in his mid-thirties decides that he's not ready to give up quite yet.",
+    "posterPath": "/bU9q9yVtxeBiC0Do27CekHXNE6D.jpg",
+    "backdropPath": "/53CsGhbXKhmzcOQntz7Qs0whQ6g.jpg",
+    "genres": [
+      "Drama"
+    ],
+    "language": "Telugu",
+    "actors": [
+      "Nani",
+      "Shraddha Srinath",
+      "Ronit Kamra",
+      "Harish Kalyan"
+    ]
+  },
+  "610482": {
+    "tmdbId": 610482,
+    "title": "Agent Sai Srinivasa Athreya",
+    "year": 2019,
+    "director": "Swaroop RSJ",
+    "runtime": 144,
+    "tagline": "Sherlock Holmes is Fiction, Agent Sai Srinivasa Athreya is Original",
+    "overview": "Agent Sai Srinivasa Athreya is a brilliant, underrated detective from Nellore who runs an agency called FBI which sees no business. He gets more than what he asked for when a case happens to fall right into his lap out of nowhere.",
+    "posterPath": "/jMVfhhWfHLawVp3kd55KBy3VBsW.jpg",
+    "backdropPath": "/s7QvyLoxJ1PWMGasGpqluQqhUT9.jpg",
+    "genres": [
+      "Crime",
+      "Comedy",
+      "Mystery"
+    ],
+    "language": "Telugu",
+    "actors": [
+      "Naveen Polishetty",
+      "Shruti Sharma",
+      "Ram Dutt",
+      "Suhas"
     ]
   },
   "660120": {
@@ -463,6 +624,13 @@
       "Drama",
       "Romance",
       "Comedy"
+    ],
+    "language": "Norwegian",
+    "actors": [
+      "Renate Reinsve",
+      "Anders Danielsen Lie",
+      "Herbert Nordrum",
+      "Hans Olav Brenner"
     ]
   },
   "666277": {
@@ -478,6 +646,13 @@
     "genres": [
       "Drama",
       "Romance"
+    ],
+    "language": "English",
+    "actors": [
+      "Greta Lee",
+      "Teo Yoo",
+      "John Magaro",
+      "Moon Seung-ah"
     ]
   },
   "758866": {
@@ -492,6 +667,13 @@
     "backdropPath": "/r6aqhlmJmu8Dv5E7QYEruaEXKYm.jpg",
     "genres": [
       "Drama"
+    ],
+    "language": "Japanese",
+    "actors": [
+      "Hidetoshi Nishijima",
+      "Toko Miura",
+      "Masaki Okada",
+      "Reika Kirishima"
     ]
   },
   "842544": {
@@ -508,6 +690,36 @@
       "Crime",
       "Action",
       "Drama"
+    ],
+    "language": "English",
+    "actors": [
+      "Sam Worthington",
+      "Matt Nable",
+      "Phoebe Tonkin",
+      "Edward Carmody"
+    ]
+  },
+  "894803": {
+    "tmdbId": 894803,
+    "title": "Sita Ramam",
+    "year": 2022,
+    "director": "Hanu Raghavapudi",
+    "runtime": 158,
+    "tagline": "Written in the stars, delivered across borders.",
+    "overview": "Afreen returns to Pakistan to deliver a twenty-year-old letter written by an Indian army lieutenant named Ram to Sita, uncovering an enduring romance shaped by duty and sacrifice.",
+    "posterPath": "/t1O94ZBzsQXJihtVkrsStRLyUDR.jpg",
+    "backdropPath": "/28EqsZDeEAy4VMZfrYbiyJZznKn.jpg",
+    "genres": [
+      "History",
+      "Romance",
+      "Drama"
+    ],
+    "language": "Telugu",
+    "actors": [
+      "Dulquer Salmaan",
+      "Mrunal Thakur",
+      "Rashmika Mandanna",
+      "Sumanth"
     ]
   },
   "915935": {
@@ -524,6 +736,13 @@
       "Thriller",
       "Mystery",
       "Crime"
+    ],
+    "language": "French",
+    "actors": [
+      "Sandra Hüller",
+      "Swann Arlaud",
+      "Milo Machado-Graner",
+      "Antoine Reinartz"
     ]
   },
   "965150": {
@@ -538,6 +757,13 @@
     "backdropPath": "/4jdduww9j5RyzO4ITRcuBFhqNN1.jpg",
     "genres": [
       "Drama"
+    ],
+    "language": "English",
+    "actors": [
+      "Paul Mescal",
+      "Frankie Corio",
+      "Brooklyn Toulson",
+      "Celia Rowlson-Hall"
     ]
   },
   "976893": {
@@ -552,6 +778,55 @@
     "backdropPath": "/7WBIaphEm09Z8WFBo85kWGxYYkk.jpg",
     "genres": [
       "Drama"
+    ],
+    "language": "Japanese",
+    "actors": [
+      "Koji Yakusho",
+      "Tokio Emoto",
+      "Arisa Nakano",
+      "Aoi Yamada"
+    ]
+  },
+  "80798": {
+    "tmdbId": 80798,
+    "title": "Annamayya",
+    "year": 1997,
+    "director": "K. Raghavendra Rao",
+    "runtime": 150,
+    "overview": "Chronicles the spiritual awakening of 15th-century saint-poet Tallapaka Annamacharya, whose devotional compositions praising Lord Venkateswara echoed across Tirumala.",
+    "posterPath": "/jmgzq8MWSMthVYE08H9bAKVTpu8.jpg",
+    "genres": [
+      "Drama",
+      "History",
+      "Music"
+    ],
+    "language": "Telugu",
+    "actors": [
+      "Nagarjuna Akkineni",
+      "Ramya Krishnan",
+      "Kasturi Shankar",
+      "Suman"
+    ]
+  },
+  "63434": {
+    "tmdbId": 63434,
+    "title": "Sri Ramadasu",
+    "year": 2006,
+    "director": "K. Raghavendra Rao",
+    "runtime": 150,
+    "overview": "A devoted musician and saint sacrifices worldly comforts to construct a historic temple for Lord Rama in Bhadrachalam, enduring trials with unwavering bhakti.",
+    "posterPath": "/3FZySRwK90tQxaslJjRA1X7j23g.jpg",
+    "genres": [
+      "Drama",
+      "History",
+      "Music"
+    ],
+    "language": "Telugu",
+    "actors": [
+      "Nagarjuna Akkineni",
+      "Sneha",
+      "Suman",
+      "Archana"
     ]
   }
 }

@@ -8,6 +8,7 @@ interface D1PreparedStatement {
 interface Env {
   DB: {
     prepare(query: string): D1PreparedStatement;
+    batch<T = unknown>(statements: D1PreparedStatement[]): Promise<T[]>;
   };
   ASSETS: {
     fetch(request: Request): Promise<Response>;
@@ -162,6 +163,55 @@ function parseJsonArray(raw: unknown): string[] {
   }
 }
 
+const LANG_LABELS: Record<string, string> = {
+  en: 'English',
+  te: 'Telugu',
+  hi: 'Hindi',
+  ta: 'Tamil',
+  ml: 'Malayalam',
+  kn: 'Kannada',
+  ko: 'Korean',
+  ja: 'Japanese',
+  fr: 'French',
+  it: 'Italian',
+  no: 'Norwegian',
+  cn: 'Cantonese',
+  zh: 'Mandarin',
+  es: 'Spanish',
+  de: 'German',
+  ru: 'Russian',
+};
+
+function mapTmdbLanguage(code?: string): string | undefined {
+  if (!code) return undefined;
+  const clean = code.trim().toLowerCase();
+  return LANG_LABELS[clean] ?? (clean.length <= 3 ? clean.toUpperCase() : code);
+}
+
+let didEnsureFilmColumns = false;
+async function ensureExtendedFilmColumns(db: Env['DB']): Promise<void> {
+  if (didEnsureFilmColumns) return;
+  try {
+    const info = await db.prepare('PRAGMA table_info(films)').all<{ name?: string }>();
+    const cols = new Set((info.results ?? []).map((r) => String(r.name ?? '')));
+    const alters: D1PreparedStatement[] = [];
+    if (!cols.has('language')) alters.push(db.prepare('ALTER TABLE films ADD COLUMN language TEXT'));
+    if (!cols.has('actors_json')) {
+      alters.push(db.prepare("ALTER TABLE films ADD COLUMN actors_json TEXT NOT NULL DEFAULT '[]'"));
+    }
+    if (!cols.has('franchise')) alters.push(db.prepare('ALTER TABLE films ADD COLUMN franchise TEXT'));
+    if (!cols.has('devotional')) {
+      alters.push(db.prepare('ALTER TABLE films ADD COLUMN devotional INTEGER NOT NULL DEFAULT 0'));
+    }
+    if (alters.length > 0) {
+      await db.batch(alters);
+    }
+    didEnsureFilmColumns = true;
+  } catch {
+    // Allow retry cleanly on transient cold-start races
+  }
+}
+
 function mapFilmRow(row: Record<string, unknown>) {
   return {
     id: String(row.id),
@@ -174,6 +224,10 @@ function mapFilmRow(row: Record<string, unknown>) {
     backdropPath: typeof row.backdrop_path === 'string' ? row.backdrop_path : undefined,
     tagline: typeof row.tagline === 'string' ? row.tagline : undefined,
     genres: parseJsonArray(row.genres_json),
+    language: typeof row.language === 'string' ? row.language : undefined,
+    actors: parseJsonArray(row.actors_json),
+    franchise: typeof row.franchise === 'string' ? row.franchise : undefined,
+    devotional: Boolean(row.devotional),
     spineColor: String(row.spine_color ?? 'oklch(0.46 0.12 160)'),
     spineInk: typeof row.spine_ink === 'string' ? row.spine_ink : undefined,
     status: row.status === 'watchlist' ? 'watchlist' : 'watched',
@@ -277,21 +331,15 @@ export default {
       const { hashHex, saltHex } = await hashPassword(password);
       const now = new Date().toISOString();
 
-      await env.DB.prepare(
-        'INSERT INTO users (id, username, display_name, password_hash, password_salt, created_at) VALUES (?, ?, ?, ?, ?, ?)',
-      )
-        .bind(uid, username, displayName, hashHex, saltHex, now)
-        .run();
-
-      await env.DB.prepare(
-        'INSERT OR IGNORE INTO settings (user_id, hero_heading, owner_name, updated_at) VALUES (?, ?, ?, ?)',
-      )
-        .bind(uid, 'OPIUM', displayName, now)
-        .run();
-
-      await env.DB.prepare('INSERT OR IGNORE INTO sync_state (user_id, seq) VALUES (?, 0)')
-        .bind(uid)
-        .run();
+      await env.DB.batch([
+        env.DB.prepare(
+          'INSERT INTO users (id, username, display_name, password_hash, password_salt, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+        ).bind(uid, username, displayName, hashHex, saltHex, now),
+        env.DB.prepare(
+          'INSERT OR IGNORE INTO settings (user_id, hero_heading, owner_name, updated_at) VALUES (?, ?, ?, ?)',
+        ).bind(uid, 'OPIUM', displayName, now),
+        env.DB.prepare('INSERT OR IGNORE INTO sync_state (user_id, seq) VALUES (?, 0)').bind(uid),
+      ]);
 
       const claims: SessionClaims = {
         uid,
@@ -377,6 +425,7 @@ export default {
 
     // Public read-only shelf for a requested ?u=username (or first user if omitted) — never leaks private_note
     if (pathname === '/api/library' && request.method === 'GET') {
+      await ensureExtendedFilmColumns(env.DB);
       const requestedUser = (url.searchParams.get('u') ?? '').trim().toLowerCase();
       const targetUser = requestedUser
         ? await env.DB.prepare('SELECT id, username, display_name FROM users WHERE username = ?')
@@ -396,7 +445,7 @@ export default {
 
       const [filmsRes, watchesRes, listsRes, settingsRow] = await Promise.all([
         env.DB.prepare(
-          'SELECT id, tmdb_id, title, year, director, runtime, poster_path, backdrop_path, tagline, genres_json, spine_color, spine_ink, status, favorite, list_ids_json, synopsis, created_at, updated_at, sync_seq FROM films WHERE user_id = ? AND deleted_at IS NULL',
+          'SELECT id, tmdb_id, title, year, director, runtime, poster_path, backdrop_path, tagline, genres_json, language, actors_json, franchise, devotional, spine_color, spine_ink, status, favorite, list_ids_json, synopsis, created_at, updated_at, sync_seq FROM films WHERE user_id = ? AND deleted_at IS NULL',
         )
           .bind(targetUser.id)
           .all(),
@@ -435,6 +484,7 @@ export default {
       if (!claims) {
         return jsonResponse({ error: 'Sign in required to sync.' }, 401);
       }
+      await ensureExtendedFilmColumns(env.DB);
 
       if (request.method === 'GET') {
         const since = Number.parseInt(url.searchParams.get('since') ?? '0', 10) || 0;
@@ -482,36 +532,41 @@ export default {
           .first<{ seq: number }>();
         let currentSeq = seqStartRow?.seq ?? 0;
         const ackedIds: string[] = [];
+        const statements: D1PreparedStatement[] = [];
 
         for (const entry of outbox) {
           currentSeq += 1;
           const p = entry.payload ?? {};
 
           if (entry.entityType === 'film') {
-            await env.DB.prepare(
-              `INSERT INTO films (user_id, id, tmdb_id, title, year, director, runtime, poster_path, backdrop_path, tagline, genres_json, spine_color, spine_ink, status, favorite, list_ids_json, synopsis, created_at, updated_at, deleted_at, sync_seq)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-               ON CONFLICT(user_id, id) DO UPDATE SET
-                 tmdb_id = excluded.tmdb_id,
-                 title = excluded.title,
-                 year = excluded.year,
-                 director = excluded.director,
-                 runtime = excluded.runtime,
-                 poster_path = excluded.poster_path,
-                 backdrop_path = excluded.backdrop_path,
-                 tagline = excluded.tagline,
-                 genres_json = excluded.genres_json,
-                 spine_color = excluded.spine_color,
-                 spine_ink = excluded.spine_ink,
-                 status = excluded.status,
-                 favorite = excluded.favorite,
-                 list_ids_json = excluded.list_ids_json,
-                 synopsis = excluded.synopsis,
-                 updated_at = excluded.updated_at,
-                 deleted_at = excluded.deleted_at,
-                 sync_seq = excluded.sync_seq`,
-            )
-              .bind(
+            statements.push(
+              env.DB.prepare(
+                `INSERT INTO films (user_id, id, tmdb_id, title, year, director, runtime, poster_path, backdrop_path, tagline, genres_json, language, actors_json, franchise, devotional, spine_color, spine_ink, status, favorite, list_ids_json, synopsis, created_at, updated_at, deleted_at, sync_seq)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                 ON CONFLICT(user_id, id) DO UPDATE SET
+                   tmdb_id = excluded.tmdb_id,
+                   title = excluded.title,
+                   year = excluded.year,
+                   director = excluded.director,
+                   runtime = excluded.runtime,
+                   poster_path = excluded.poster_path,
+                   backdrop_path = excluded.backdrop_path,
+                   tagline = excluded.tagline,
+                   genres_json = excluded.genres_json,
+                   language = excluded.language,
+                   actors_json = excluded.actors_json,
+                   franchise = excluded.franchise,
+                   devotional = excluded.devotional,
+                   spine_color = excluded.spine_color,
+                   spine_ink = excluded.spine_ink,
+                   status = excluded.status,
+                   favorite = excluded.favorite,
+                   list_ids_json = excluded.list_ids_json,
+                   synopsis = excluded.synopsis,
+                   updated_at = excluded.updated_at,
+                   deleted_at = excluded.deleted_at,
+                   sync_seq = excluded.sync_seq`,
+              ).bind(
                 claims.uid,
                 String(p.id ?? entry.entityId),
                 typeof p.tmdbId === 'number' ? p.tmdbId : null,
@@ -523,6 +578,10 @@ export default {
                 typeof p.backdropPath === 'string' ? p.backdropPath : null,
                 typeof p.tagline === 'string' ? p.tagline : null,
                 JSON.stringify(Array.isArray(p.genres) ? p.genres : []),
+                typeof p.language === 'string' ? p.language : null,
+                JSON.stringify(Array.isArray(p.actors) ? p.actors : []),
+                typeof p.franchise === 'string' ? p.franchise : null,
+                p.devotional ? 1 : 0,
                 String(p.spineColor ?? 'oklch(0.46 0.12 160)'),
                 typeof p.spineInk === 'string' ? p.spineInk : null,
                 p.status === 'watchlist' ? 'watchlist' : 'watched',
@@ -533,25 +592,25 @@ export default {
                 String(p.updatedAt ?? new Date().toISOString()),
                 typeof p.deletedAt === 'string' ? p.deletedAt : null,
                 currentSeq,
-              )
-              .run();
+              ),
+            );
           } else if (entry.entityType === 'watch') {
-            await env.DB.prepare(
-              `INSERT INTO watches (user_id, id, film_id, watched_at, rating, format, watched_with, private_note, rewatch, created_at, updated_at, deleted_at, sync_seq)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-               ON CONFLICT(user_id, id) DO UPDATE SET
-                 film_id = excluded.film_id,
-                 watched_at = excluded.watched_at,
-                 rating = excluded.rating,
-                 format = excluded.format,
-                 watched_with = excluded.watched_with,
-                 private_note = excluded.private_note,
-                 rewatch = excluded.rewatch,
-                 updated_at = excluded.updated_at,
-                 deleted_at = excluded.deleted_at,
-                 sync_seq = excluded.sync_seq`,
-            )
-              .bind(
+            statements.push(
+              env.DB.prepare(
+                `INSERT INTO watches (user_id, id, film_id, watched_at, rating, format, watched_with, private_note, rewatch, created_at, updated_at, deleted_at, sync_seq)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                 ON CONFLICT(user_id, id) DO UPDATE SET
+                   film_id = excluded.film_id,
+                   watched_at = excluded.watched_at,
+                   rating = excluded.rating,
+                   format = excluded.format,
+                   watched_with = excluded.watched_with,
+                   private_note = excluded.private_note,
+                   rewatch = excluded.rewatch,
+                   updated_at = excluded.updated_at,
+                   deleted_at = excluded.deleted_at,
+                   sync_seq = excluded.sync_seq`,
+              ).bind(
                 claims.uid,
                 String(p.id ?? entry.entityId),
                 String(p.filmId ?? ''),
@@ -565,20 +624,20 @@ export default {
                 String(p.updatedAt ?? new Date().toISOString()),
                 typeof p.deletedAt === 'string' ? p.deletedAt : null,
                 currentSeq,
-              )
-              .run();
+              ),
+            );
           } else if (entry.entityType === 'list') {
-            await env.DB.prepare(
-              `INSERT INTO lists (user_id, id, name, description, created_at, updated_at, deleted_at, sync_seq)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-               ON CONFLICT(user_id, id) DO UPDATE SET
-                 name = excluded.name,
-                 description = excluded.description,
-                 updated_at = excluded.updated_at,
-                 deleted_at = excluded.deleted_at,
-                 sync_seq = excluded.sync_seq`,
-            )
-              .bind(
+            statements.push(
+              env.DB.prepare(
+                `INSERT INTO lists (user_id, id, name, description, created_at, updated_at, deleted_at, sync_seq)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                 ON CONFLICT(user_id, id) DO UPDATE SET
+                   name = excluded.name,
+                   description = excluded.description,
+                   updated_at = excluded.updated_at,
+                   deleted_at = excluded.deleted_at,
+                   sync_seq = excluded.sync_seq`,
+              ).bind(
                 claims.uid,
                 String(p.id ?? entry.entityId),
                 String(p.name ?? 'List'),
@@ -587,36 +646,40 @@ export default {
                 String(p.updatedAt ?? new Date().toISOString()),
                 typeof p.deletedAt === 'string' ? p.deletedAt : null,
                 currentSeq,
-              )
-              .run();
+              ),
+            );
           } else if (entry.entityType === 'settings') {
-            await env.DB.prepare(
-              `INSERT INTO settings (user_id, hero_heading, owner_name, updated_at)
-               VALUES (?, ?, ?, ?)
-               ON CONFLICT(user_id) DO UPDATE SET
-                 hero_heading = excluded.hero_heading,
-                 owner_name = excluded.owner_name,
-                 updated_at = excluded.updated_at`,
-            )
-              .bind(
+            statements.push(
+              env.DB.prepare(
+                `INSERT INTO settings (user_id, hero_heading, owner_name, updated_at)
+                 VALUES (?, ?, ?, ?)
+                 ON CONFLICT(user_id) DO UPDATE SET
+                   hero_heading = excluded.hero_heading,
+                   owner_name = excluded.owner_name,
+                   updated_at = excluded.updated_at`,
+              ).bind(
                 claims.uid,
                 String(p.heroHeading ?? 'OPIUM'),
                 String(p.ownerName ?? claims.displayName),
                 String(p.updatedAt ?? new Date().toISOString()),
-              )
-              .run();
+              ),
+            );
           }
 
           ackedIds.push(entry.id);
         }
 
         if (outbox.length > 0) {
-          await env.DB.prepare(
-            `INSERT INTO sync_state (user_id, seq) VALUES (?, ?)
-             ON CONFLICT(user_id) DO UPDATE SET seq = excluded.seq`,
-          )
-            .bind(claims.uid, currentSeq)
-            .run();
+          statements.push(
+            env.DB.prepare(
+              `INSERT INTO sync_state (user_id, seq) VALUES (?, ?)
+               ON CONFLICT(user_id) DO UPDATE SET seq = excluded.seq`,
+            ).bind(claims.uid, currentSeq),
+          );
+          // Execute in chunks of 80 inside D1 batch for sub-50ms cloud sync
+          for (let i = 0; i < statements.length; i += 80) {
+            await env.DB.batch(statements.slice(i, i + 80));
+          }
         }
 
         return jsonResponse({
@@ -635,7 +698,7 @@ export default {
         return jsonResponse({ error: 'Invalid TMDB movie ID.' }, 400);
       }
       const tmdbRes = await fetch(
-        `https://api.themoviedb.org/3/movie/${id}?append_to_response=credits`,
+        `https://api.themoviedb.org/3/movie/${id}?append_to_response=credits,keywords`,
         {
           headers: {
             Authorization: `Bearer ${env.TMDB_TOKEN}`,
@@ -650,14 +713,45 @@ export default {
         id?: number;
         title?: string;
         release_date?: string;
+        original_language?: string;
         runtime?: number;
         overview?: string;
         poster_path?: string;
         backdrop_path?: string;
+        belongs_to_collection?: { name?: string } | null;
         genres?: Array<{ name?: string }>;
-        credits?: { crew?: Array<{ job?: string; name?: string }> };
+        production_companies?: Array<{ name?: string }>;
+        keywords?: { keywords?: Array<{ name?: string }> };
+        credits?: {
+          crew?: Array<{ job?: string; name?: string }>;
+          cast?: Array<{ name?: string }>;
+        };
       };
       const director = (d.credits?.crew ?? []).find((c) => c.job === 'Director')?.name;
+      const actors = (d.credits?.cast ?? [])
+        .slice(0, 4)
+        .map((c) => c.name)
+        .filter((n): n is string => Boolean(n));
+      const keywords = (d.keywords?.keywords ?? [])
+        .map((k) => k.name)
+        .filter((k): k is string => Boolean(k));
+      const companies = (d.production_companies ?? [])
+        .map((c) => c.name ?? '')
+        .join(' ')
+        .toLowerCase();
+      const rawCollection = d.belongs_to_collection?.name
+        ? d.belongs_to_collection.name.replace(/\s+Collection$/i, '').trim()
+        : undefined;
+      const combinedText = `${d.title ?? ''} ${rawCollection ?? ''} ${d.overview ?? ''} ${keywords.join(' ')} ${companies}`.toLowerCase();
+      let franchise = rawCollection;
+      if (/\bmarvel studios\b|\bmarvel cinematic universe\b|\bavengers\b|\biron man\b|\bspider-man\b|\bguardians of the galaxy\b|\bcaptain america\b|\bthor\b|\bdoctor strange\b|\bblack panther\b|\bant-man\b/.test(combinedText) && /marvel/.test(companies + combinedText)) {
+        franchise = 'MCU';
+      } else if (/\bdc comics\b|\bdc studios\b|\bdc extended universe\b|\bjustice league\b|\baquaman\b|\bwonder woman\b|\bsuperman\b|\bshazam\b/.test(combinedText) || (/\bdc entertainment\b|\bwarner bros\b/.test(companies) && /\bbatman\b|\bsuperman\b|\bjoker\b|\bwonder woman\b|\bflash\b/.test(combinedText))) {
+        franchise = /\bthe dark knight\b|\bbatman begins\b|\bthe dark knight rises\b/.test(combinedText) ? 'The Dark Knight Trilogy' : 'DC';
+      } else if (/\bthe matrix\b/.test(combinedText)) {
+        franchise = 'The Matrix Trilogy';
+      }
+      const devotional = /\b(devotional|bhakti|pilgrimage|spiritual awakening|mythology|saint|gospel|messiah|krishna|rama|ramayana|shiva|hanuman|venkateswara|annamayya|kannappa|ramadasu|shirdi sai|om namo|karthikeya|kantara)\b/.test(combinedText);
       return jsonResponse(
         {
           tmdbId: d.id ?? Number(id),
@@ -665,6 +759,11 @@ export default {
           year: d.release_date && d.release_date.length >= 4 ? Number(d.release_date.slice(0, 4)) : undefined,
           director,
           runtime: d.runtime || undefined,
+          language: mapTmdbLanguage(d.original_language),
+          actors,
+          franchise,
+          devotional,
+          keywords,
           genres: (d.genres ?? []).map((g) => g.name).filter((g): g is string => Boolean(g)),
           synopsis: d.overview || undefined,
           posterPath: d.poster_path || undefined,

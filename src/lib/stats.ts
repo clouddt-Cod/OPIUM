@@ -20,6 +20,9 @@ export interface LibraryStats {
   currentYear: number;
   topGenres: BarDatum[];
   topDirectors: BarDatum[];
+  languageBreakdown: BarDatum[];
+  devotionalCount: number;
+  nonDevotionalCount: number;
   decades: BarDatum[];
   monthlyScreenings: BarDatum[];
   formatBreakdown: Array<{ format: WatchFormat; count: number }>;
@@ -38,22 +41,24 @@ export function computeLibraryStats(
   referenceDate = new Date(),
 ): LibraryStats {
   const activeFilms = films.filter((f) => !f.deletedAt);
-  const activeFilmIds = new Set(activeFilms.map((f) => f.id));
-  const activeWatches = watches.filter((w) => !w.deletedAt && activeFilmIds.has(w.filmId));
-
   const filmById = new Map<string, Film>(activeFilms.map((f) => [f.id, f]));
+  const watchedFilmById = new Map<string, Film>(
+    activeFilms.filter((f) => f.status === 'watched').map((f) => [f.id, f]),
+  );
 
-  const watchedFilms = activeFilms.filter((f) => f.status === 'watched').length;
+  // Only count watches belonging to films currently marked watched so watchlist returns don't skew metrics
+  const watchedWatches = watches.filter(
+    (w) => !w.deletedAt && watchedFilmById.has(w.filmId),
+  );
+
+  const watchedFilms = watchedFilmById.size;
   const watchlistFilms = activeFilms.filter((f) => f.status === 'watchlist').length;
   const favoriteCount = activeFilms.filter((f) => f.favorite).length;
 
-  const watchCountsPerFilm = new Map<string, number>();
+  const watchesByFilm = new Map<string, Watch[]>();
   let totalRuntimeMinutes = 0;
-  let ratingSum = 0;
-  let ratedCount = 0;
 
   const currentYear = referenceDate.getUTCFullYear();
-  let filmsThisYear = 0;
   const watchedThisYearFilmIds = new Set<string>();
 
   const formatMap = new Map<WatchFormat, number>([
@@ -63,15 +68,16 @@ export function computeLibraryStats(
     ['Festival', 0],
   ]);
 
-  for (const watch of activeWatches) {
-    watchCountsPerFilm.set(watch.filmId, (watchCountsPerFilm.get(watch.filmId) ?? 0) + 1);
+  for (const watch of watchedWatches) {
+    const list = watchesByFilm.get(watch.filmId);
+    if (list) {
+      list.push(watch);
+    } else {
+      watchesByFilm.set(watch.filmId, [watch]);
+    }
     const film = filmById.get(watch.filmId);
     if (film?.runtime) {
       totalRuntimeMinutes += film.runtime;
-    }
-    if (typeof watch.rating === 'number' && watch.rating > 0) {
-      ratingSum += watch.rating;
-      ratedCount += 1;
     }
     const watchYear = Number.parseInt(watch.watchedAt.slice(0, 4), 10);
     if (watchYear === currentYear) {
@@ -80,20 +86,49 @@ export function computeLibraryStats(
     formatMap.set(watch.format, (formatMap.get(watch.format) ?? 0) + 1);
   }
 
-  filmsThisYear = watchedThisYearFilmIds.size;
-
+  // Mean rating calculated fairly per unique watched film (latest rated screening)
+  let ratingSum = 0;
+  let ratedCount = 0;
   let rewatchCount = 0;
-  for (const count of watchCountsPerFilm.values()) {
-    if (count > 1) {
-      rewatchCount += count - 1;
+
+  for (const filmWatches of watchesByFilm.values()) {
+    if (filmWatches.length > 1) {
+      rewatchCount += filmWatches.length - 1;
+    }
+    const sorted = [...filmWatches].sort((a, b) => b.watchedAt.localeCompare(a.watchedAt));
+    const rated = sorted.find((w) => typeof w.rating === 'number' && w.rating > 0);
+    if (rated && typeof rated.rating === 'number') {
+      ratingSum += rated.rating;
+      ratedCount += 1;
     }
   }
+
+  // Count watched films with no watch row at least once in runtime if any exist
+  for (const [filmId, film] of watchedFilmById.entries()) {
+    if (!watchesByFilm.has(filmId) && film.runtime) {
+      totalRuntimeMinutes += film.runtime;
+    }
+  }
+
+  const filmsThisYear = watchedThisYearFilmIds.size;
 
   const genreCounts = new Map<string, number>();
   const directorCounts = new Map<string, number>();
   const decadeCounts = new Map<string, number>();
+  const languageCounts = new Map<string, number>();
+  let devotionalCount = 0;
+  let nonDevotionalCount = 0;
 
   for (const film of activeFilms) {
+    const langLabel = film.language?.trim() || 'Unspecified';
+    languageCounts.set(langLabel, (languageCounts.get(langLabel) ?? 0) + 1);
+
+    if (film.devotional) {
+      devotionalCount += 1;
+    } else {
+      nonDevotionalCount += 1;
+    }
+
     if (film.status !== 'watched') {
       continue;
     }
@@ -109,11 +144,12 @@ export function computeLibraryStats(
     }
   }
 
-  const sortDesc = (entries: Iterable<[string, number]>, limit: number): BarDatum[] =>
-    [...entries]
+  const sortDesc = (entries: Iterable<[string, number]>, limit?: number): BarDatum[] => {
+    const sorted = [...entries]
       .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-      .slice(0, limit)
       .map(([label, count]) => ({ label, count }));
+    return typeof limit === 'number' ? sorted.slice(0, limit) : sorted;
+  };
 
   const monthBuckets: Array<{ key: string; label: string; count: number }> = [];
   for (let offset = 11; offset >= 0; offset--) {
@@ -125,7 +161,7 @@ export function computeLibraryStats(
   }
   const monthLookup = new Map(monthBuckets.map((item) => [item.key, item]));
 
-  for (const watch of activeWatches) {
+  for (const watch of watchedWatches) {
     const key = watch.watchedAt.slice(0, 7);
     const bucket = monthLookup.get(key);
     if (bucket) {
@@ -137,7 +173,7 @@ export function computeLibraryStats(
     totalFilms: activeFilms.length,
     watchedFilms,
     watchlistFilms,
-    totalScreenings: activeWatches.length,
+    totalScreenings: watchedWatches.length,
     rewatchCount,
     favoriteCount,
     totalRuntimeMinutes,
@@ -148,6 +184,9 @@ export function computeLibraryStats(
     currentYear,
     topGenres: sortDesc(genreCounts.entries(), 6),
     topDirectors: sortDesc(directorCounts.entries(), 6),
+    languageBreakdown: sortDesc(languageCounts.entries()),
+    devotionalCount,
+    nonDevotionalCount,
     decades: [...decadeCounts.entries()]
       .sort((a, b) => a[0].localeCompare(b[0]))
       .map(([label, count]) => ({ label, count })),

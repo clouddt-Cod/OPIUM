@@ -116,17 +116,23 @@ export function ArchiveOverlay({ isReadOnly, onClose, onOpenAccount }: ArchiveOv
         <div className="grid grid-cols-2 gap-8 sm:grid-cols-4">
           <div>
             <p className="text-5xl text-ivory tabular-nums">{stats.watchedFilms}</p>
-            <p className="font-ui mt-1 text-xs text-ash">Watched films</p>
+            <p className="font-ui mt-1 text-xs text-ash">
+              Watched films{stats.watchlistFilms > 0 ? ` (${stats.watchlistFilms} watchlist)` : ''}
+            </p>
           </div>
           <div>
             <p className="text-5xl text-ivory tabular-nums">{stats.formattedRuntime}</p>
-            <p className="font-ui mt-1 text-xs text-ash">Screen time</p>
+            <p className="font-ui mt-1 text-xs text-ash">
+              Screen time{stats.rewatchCount > 0 ? ` (${stats.rewatchCount} rewatches)` : ''}
+            </p>
           </div>
           <div>
             <p className="text-5xl text-tungsten tabular-nums">
               {stats.averageRating !== null ? stats.averageRating.toFixed(1) : '0.0'}
             </p>
-            <p className="font-ui mt-1 text-xs text-ash">Mean rating</p>
+            <p className="font-ui mt-1 text-xs text-ash">
+              Mean rating ({stats.ratedCount} rated)
+            </p>
           </div>
           <div>
             <p className="text-5xl text-ember tabular-nums">{stats.favoriteCount}</p>
@@ -134,8 +140,8 @@ export function ArchiveOverlay({ isReadOnly, onClose, onOpenAccount }: ArchiveOv
           </div>
         </div>
 
-        {/* Taste Profile */}
-        <div className="font-ui grid gap-8 border-t border-emerald/15 pt-8 sm:grid-cols-2">
+        {/* Taste Profile + Language Counts */}
+        <div className="font-ui grid gap-8 border-t border-emerald/15 pt-8 sm:grid-cols-3">
           <div className="space-y-2.5">
             <h3 className="font-display text-2xl text-ivory">Favorite genres</h3>
             {stats.topGenres.map((item) => (
@@ -155,6 +161,16 @@ export function ArchiveOverlay({ isReadOnly, onClose, onOpenAccount }: ArchiveOv
               </div>
             ))}
           </div>
+
+          <div className="space-y-2.5">
+            <h3 className="font-display text-2xl text-ivory">Languages ({stats.totalFilms})</h3>
+            {stats.languageBreakdown.map((item) => (
+              <div key={item.label} className="flex items-baseline justify-between text-sm">
+                <span className="text-ash">{item.label}</span>
+                <span className="text-ivory tabular-nums">{item.count}</span>
+              </div>
+            ))}
+          </div>
         </div>
 
         {/* Share Taste + Sync + Backup */}
@@ -164,7 +180,10 @@ export function ArchiveOverlay({ isReadOnly, onClose, onOpenAccount }: ArchiveOv
               <div>
                 <h3 className="font-display text-2xl text-ivory">Share your taste</h3>
                 <p className="text-ash">
-                  Friends get a read-only screening salon without edit controls or private notes.
+                  Friends get a read-only screening salon without edit controls or private notes.{' '}
+                  {snapshot.currentUser
+                    ? `Your public handle link is /?u=${snapshot.currentUser.username}.`
+                    : 'Sign in for a personal /?u=handle link, or preview with /?view=public.'}
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-5">
@@ -281,7 +300,7 @@ export function ArchiveOverlay({ isReadOnly, onClose, onOpenAccount }: ArchiveOv
                 type="button"
                 onClick={async () => {
                   await libraryStore.loadSampleArchiveManually();
-                  setFeedback('Loaded 36 curated starter classics onto your shelf.');
+                  setFeedback('Loaded 35 curated starter classics onto your shelf.');
                 }}
                 className="min-h-[44px] text-ivory underline decoration-emerald/40 underline-offset-8 hover:text-emerald"
               >

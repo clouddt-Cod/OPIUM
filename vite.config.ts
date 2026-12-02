@@ -56,6 +56,93 @@ function attachMediaProxyMiddleware(
       return;
     }
 
+    if (url.pathname === '/api/tmdb/movie' && req.method === 'GET') {
+      const token = readTmdbToken();
+      if (!token) {
+        res.statusCode = 503;
+        res.end(JSON.stringify({ error: 'TMDB token unavailable' }));
+        return;
+      }
+      const id = url.searchParams.get('id') ?? '';
+      if (!/^\d+$/.test(id)) {
+        res.statusCode = 400;
+        res.end(JSON.stringify({ error: 'Invalid TMDB id' }));
+        return;
+      }
+      try {
+        const upstream = await fetch(
+          `https://api.themoviedb.org/3/movie/${id}?append_to_response=credits,keywords`,
+          { headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' } },
+        );
+        const d = (await upstream.json()) as {
+          id?: number;
+          title?: string;
+          release_date?: string;
+          original_language?: string;
+          runtime?: number;
+          overview?: string;
+          poster_path?: string;
+          backdrop_path?: string;
+          belongs_to_collection?: { name?: string } | null;
+          genres?: Array<{ name?: string }>;
+          production_companies?: Array<{ name?: string }>;
+          keywords?: { keywords?: Array<{ name?: string }> };
+          credits?: {
+            crew?: Array<{ job?: string; name?: string }>;
+            cast?: Array<{ name?: string }>;
+          };
+        };
+        const langMap: Record<string, string> = {
+          en: 'English', te: 'Telugu', hi: 'Hindi', ta: 'Tamil', ml: 'Malayalam', kn: 'Kannada',
+          ko: 'Korean', ja: 'Japanese', fr: 'French', it: 'Italian', no: 'Norwegian',
+          cn: 'Cantonese', zh: 'Mandarin', es: 'Spanish', de: 'German', ru: 'Russian',
+        };
+        const langCode = (d.original_language ?? '').trim().toLowerCase();
+        const language = langCode ? (langMap[langCode] ?? langCode.toUpperCase()) : undefined;
+        const director = (d.credits?.crew ?? []).find((c) => c.job === 'Director')?.name;
+        const actors = (d.credits?.cast ?? []).slice(0, 4).map((c) => c.name).filter(Boolean);
+        const keywords = (d.keywords?.keywords ?? []).map((k) => k.name).filter((k): k is string => Boolean(k));
+        const companies = (d.production_companies ?? []).map((c) => c.name ?? '').join(' ').toLowerCase();
+        const rawCollection = d.belongs_to_collection?.name
+          ? d.belongs_to_collection.name.replace(/\s+Collection$/i, '').trim()
+          : undefined;
+        const combinedText = `${d.title ?? ''} ${rawCollection ?? ''} ${d.overview ?? ''} ${keywords.join(' ')} ${companies}`.toLowerCase();
+        let franchise = rawCollection;
+        if (/\bmarvel studios\b|\bmarvel cinematic universe\b|\bavengers\b|\biron man\b|\bspider-man\b|\bguardians of the galaxy\b|\bcaptain america\b|\bthor\b|\bdoctor strange\b|\bblack panther\b|\bant-man\b/.test(combinedText) && /marvel/.test(companies + combinedText)) {
+          franchise = 'MCU';
+        } else if (/\bdc comics\b|\bdc studios\b|\bdc extended universe\b|\bjustice league\b|\baquaman\b|\bwonder woman\b|\bsuperman\b|\bshazam\b/.test(combinedText) || (/\bdc entertainment\b|\bwarner bros\b/.test(companies) && /\bbatman\b|\bsuperman\b|\bjoker\b|\bwonder woman\b|\bflash\b/.test(combinedText))) {
+          franchise = /\bthe dark knight\b|\bbatman begins\b|\bthe dark knight rises\b/.test(combinedText) ? 'The Dark Knight Trilogy' : 'DC';
+        } else if (/\bthe matrix\b/.test(combinedText)) {
+          franchise = 'The Matrix Trilogy';
+        }
+        const devotional = /\b(devotional|bhakti|pilgrimage|spiritual awakening|mythology|saint|gospel|messiah|krishna|rama|ramayana|shiva|hanuman|venkateswara|annamayya|kannappa|ramadasu|shirdi sai|om namo|karthikeya|kantara)\b/.test(combinedText);
+        res.statusCode = 200;
+        res.setHeader('Content-Type', 'application/json; charset=utf-8');
+        res.end(
+          JSON.stringify({
+            tmdbId: d.id ?? Number(id),
+            title: d.title,
+            year: d.release_date && d.release_date.length >= 4 ? Number(d.release_date.slice(0, 4)) : undefined,
+            director,
+            runtime: d.runtime || undefined,
+            language,
+            actors,
+            franchise,
+            devotional,
+            keywords,
+            genres: (d.genres ?? []).map((g) => g.name).filter(Boolean),
+            synopsis: d.overview || undefined,
+            posterPath: d.poster_path || undefined,
+            backdropPath: d.backdrop_path || undefined,
+          }),
+        );
+      } catch {
+        res.statusCode = 502;
+        res.end(JSON.stringify({ error: 'TMDB details proxy error' }));
+      }
+      return;
+    }
+
     if (url.pathname.startsWith('/api/tmdb/') && req.method === 'GET') {
       const token = readTmdbToken();
       if (!token) {

@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Repeat, Star } from 'lucide-react';
+import { ArrowLeft, ChevronDown, ChevronUp, Repeat, Star } from 'lucide-react';
 import { libraryStore } from '@/data/libraryStore';
 import type { Film, ShelfStatus, WatchFormat } from '@/data/types';
 import {
+  autoClassifyFilm,
   HttpMetadataAdapter,
   NotesImporter,
   type ParsedNoteLine,
@@ -27,6 +28,11 @@ export function LogOverlay({ onClose, onAddedFilm }: LogOverlayProps) {
   const [selectedCandidate, setSelectedCandidate] = useState<TmdbCandidate | null>(null);
   const [year, setYear] = useState('');
   const [director, setDirector] = useState('');
+  const [language, setLanguage] = useState('');
+  const [franchise, setFranchise] = useState('');
+  const [actorsText, setActorsText] = useState('');
+  const [devotional, setDevotional] = useState(false);
+  const [showManualTags, setShowManualTags] = useState(false);
   const [status, setStatus] = useState<ShelfStatus>('watched');
   const [format, setFormat] = useState<WatchFormat>('Streaming');
   const [watchedDate, setWatchedDate] = useState(() => new Date().toISOString().slice(0, 10));
@@ -85,11 +91,17 @@ export function LogOverlay({ onClose, onAddedFilm }: LogOverlayProps) {
     const result = await importer.commitLines(active, libraryStore);
     setReviewQueue([]);
     setNotesDraft('');
-    setNotesFeedback(
-      `Added ${result.added} ${result.added === 1 ? 'film' : 'films'}${
-        result.rewatches > 0 ? ` and ${result.rewatches} rewatch entries` : ''
-      }.`,
-    );
+    const parts: string[] = [];
+    if (result.added > 0) {
+      parts.push(`Added ${result.added} ${result.added === 1 ? 'film' : 'films'} to Watched`);
+    }
+    if (result.watchlistAdded > 0) {
+      parts.push(`${result.watchlistAdded} to Watchlist`);
+    }
+    if (result.rewatches > 0) {
+      parts.push(`${result.rewatches} rewatch ${result.rewatches === 1 ? 'entry' : 'entries'}`);
+    }
+    setNotesFeedback(parts.length > 0 ? `${parts.join(', ')}.` : 'Nothing imported.');
   };
 
   const handleQuickLogSubmit = async (event: React.FormEvent) => {
@@ -98,6 +110,18 @@ export function LogOverlay({ onClose, onAddedFilm }: LogOverlayProps) {
     if (!cleanTitle) return;
 
     const numericYear = selectedCandidate?.year ?? (year ? Number.parseInt(year, 10) : undefined);
+    const parsedActors = actorsText
+      .split(',')
+      .map((item) => item.trim())
+      .filter(Boolean);
+    const auto = autoClassifyFilm({
+      title: cleanTitle,
+      genres: selectedCandidate?.genres,
+      synopsis: selectedCandidate?.synopsis,
+      keywords: selectedCandidate?.keywords,
+      franchise: franchise.trim() || selectedCandidate?.franchise,
+      devotional: devotional || selectedCandidate?.devotional,
+    });
     const res = await libraryStore.addFilm({
       tmdbId: selectedCandidate?.tmdbId,
       title: cleanTitle,
@@ -107,6 +131,10 @@ export function LogOverlay({ onClose, onAddedFilm }: LogOverlayProps) {
       posterPath: selectedCandidate?.posterPath,
       backdropPath: selectedCandidate?.backdropPath,
       genres: selectedCandidate?.genres,
+      language: language.trim() || selectedCandidate?.language,
+      actors: parsedActors.length > 0 ? parsedActors : selectedCandidate?.actors,
+      franchise: auto.franchise,
+      devotional: auto.devotional,
       synopsis: selectedCandidate?.synopsis,
       status,
       watch:
@@ -125,6 +153,10 @@ export function LogOverlay({ onClose, onAddedFilm }: LogOverlayProps) {
     setSelectedCandidate(null);
     setYear('');
     setDirector('');
+    setLanguage('');
+    setFranchise('');
+    setActorsText('');
+    setDevotional(false);
     setWatchedWith('');
     setPrivateNote('');
     setQuickFeedback(
@@ -179,6 +211,9 @@ export function LogOverlay({ onClose, onAddedFilm }: LogOverlayProps) {
                   setSelectedCandidate(null);
                   setYear('');
                   setDirector('');
+                  setLanguage('');
+                  setFranchise('');
+                  setActorsText('');
                 }
               }}
               placeholder="Start typing a film title..."
@@ -205,6 +240,9 @@ export function LogOverlay({ onClose, onAddedFilm }: LogOverlayProps) {
                       setTitle(cand.title);
                       setYear(cand.year ? String(cand.year) : '');
                       setDirector(cand.director ?? '');
+                      setLanguage(cand.language ?? '');
+                      setFranchise(cand.franchise ?? '');
+                      setActorsText((cand.actors ?? []).join(', '));
                       setSuggestions([]);
                       void adapter.fetchMovieDetails(cand.tmdbId).then((details) => {
                         if (!details) return;
@@ -216,6 +254,18 @@ export function LogOverlay({ onClose, onAddedFilm }: LogOverlayProps) {
                         }
                         if (details.year) {
                           setYear((cur) => cur || String(details.year));
+                        }
+                        if (details.language) {
+                          setLanguage((cur) => cur || details.language || '');
+                        }
+                        if (details.franchise) {
+                          setFranchise((cur) => cur || details.franchise || '');
+                        }
+                        if (details.actors && details.actors.length > 0) {
+                          setActorsText((cur) => cur || details.actors!.join(', '));
+                        }
+                        if (details.devotional) {
+                          setDevotional(true);
                         }
                       });
                     }}
@@ -284,6 +334,86 @@ export function LogOverlay({ onClose, onAddedFilm }: LogOverlayProps) {
                 className="min-h-[40px] w-full bg-transparent text-sm text-ivory placeholder:text-ash/55 focus:outline-none"
               />
             </div>
+          </div>
+
+          {/* Auto-detected metadata override drawer (optional; silent unless opened) */}
+          <div className="space-y-4">
+            <button
+              type="button"
+              onClick={() => setShowManualTags((prev) => !prev)}
+              aria-expanded={showManualTags}
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-ash underline decoration-emerald/30 underline-offset-4 transition hover:text-emerald"
+            >
+              <span>Auto-detected from TMDB (Language, Universe, Cast, Devotional)</span>
+              {showManualTags ? (
+                <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+              ) : (
+                <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+            </button>
+
+            {showManualTags ? (
+              <div className="grid gap-5 rounded-xl border border-emerald/15 bg-[#F4DFBA]/45 p-4 sm:grid-cols-4">
+                <div className="border-b border-emerald/20 pb-1.5">
+                  <label htmlFor="ql-language" className="block text-xs text-ash">
+                    Language override
+                  </label>
+                  <input
+                    id="ql-language"
+                    type="text"
+                    value={language}
+                    onChange={(e) => setLanguage(e.target.value)}
+                    placeholder="Auto"
+                    className="min-h-[40px] w-full bg-transparent text-sm text-ivory placeholder:text-ash/55 focus:outline-none"
+                  />
+                </div>
+
+                <div className="border-b border-emerald/20 pb-1.5">
+                  <label htmlFor="ql-franchise" className="block text-xs text-ash">
+                    Universe / Trilogy
+                  </label>
+                  <input
+                    id="ql-franchise"
+                    type="text"
+                    list="ql-franchise-presets"
+                    value={franchise}
+                    onChange={(e) => setFranchise(e.target.value)}
+                    placeholder="Auto (MCU, DC...)"
+                    className="min-h-[40px] w-full bg-transparent text-sm text-ivory placeholder:text-ash/55 focus:outline-none"
+                  />
+                  <datalist id="ql-franchise-presets">
+                    <option value="MCU" />
+                    <option value="DC" />
+                    <option value="The Matrix Trilogy" />
+                    <option value="The Dark Knight Trilogy" />
+                  </datalist>
+                </div>
+
+                <div className="border-b border-emerald/20 pb-1.5">
+                  <label htmlFor="ql-actors" className="block text-xs text-ash">
+                    Major actors
+                  </label>
+                  <input
+                    id="ql-actors"
+                    type="text"
+                    value={actorsText}
+                    onChange={(e) => setActorsText(e.target.value)}
+                    placeholder="Auto from cast"
+                    className="min-h-[40px] w-full bg-transparent text-sm text-ivory placeholder:text-ash/55 focus:outline-none"
+                  />
+                </div>
+
+                <label className="flex cursor-pointer items-center gap-2.5 self-end pb-2.5 text-xs text-ivory">
+                  <input
+                    type="checkbox"
+                    checked={devotional}
+                    onChange={(e) => setDevotional(e.target.checked)}
+                    className="h-4 w-4 accent-[#064E3B]"
+                  />
+                  <span>Devotional film</span>
+                </label>
+              </div>
+            ) : null}
           </div>
 
           {status === 'watched' ? (
@@ -406,7 +536,7 @@ export function LogOverlay({ onClose, onAddedFilm }: LogOverlayProps) {
         <section className="space-y-4 border-t border-emerald/15 pt-8">
           <h3 className="text-2xl text-ivory">Import from Apple Notes</h3>
           <p className="font-ui text-sm text-ash">
-            Paste one title per line (e.g. Interstellar (2014) 5/5). Bullets and numbers are fine.
+            Paste Apple Notes lines: bullets, checkboxes (- [x] Watched, - [ ] Watchlist), Watchlist: headers, ratings (5/5, 8/10, ⭐⭐⭐⭐), and dates (2025-11-04). Full TMDB metadata is auto-fetched.
           </p>
 
           <textarea
@@ -457,6 +587,11 @@ export function LogOverlay({ onClose, onAddedFilm }: LogOverlayProps) {
                       <span className="text-ash">
                         {line.selectedCandidate?.year ?? line.parsedYear ?? ''}
                       </span>
+                      {line.targetStatus === 'watchlist' ? (
+                        <span className="ml-2 rounded-full border border-emerald/30 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-emerald">
+                          Watchlist
+                        </span>
+                      ) : null}
                       {line.status === 'ambiguous' ? (
                         <p className="text-xs text-tungsten">
                           Pick the TMDB match for &quot;{line.rawLine}&quot;, or skip.

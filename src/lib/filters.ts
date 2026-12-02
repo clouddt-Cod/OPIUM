@@ -1,5 +1,12 @@
 import type { Film, FilmList, FilterState, ShelfFilm, Watch } from '@/data/types';
 
+export const PRESET_UNIVERSES = [
+  'MCU',
+  'DC',
+  'The Matrix Trilogy',
+  'The Dark Knight Trilogy',
+] as const;
+
 export function getDefaultFilterState(): FilterState {
   return {
     search: '',
@@ -7,6 +14,10 @@ export function getDefaultFilterState(): FilterState {
     decade: 'all',
     genre: 'all',
     director: 'all',
+    language: 'all',
+    actor: 'all',
+    franchise: 'all',
+    devotional: 'all',
     minRating: 0,
     sortBy: 'watchedAt',
     sortDir: 'desc',
@@ -89,6 +100,95 @@ export function getAvailableDirectors(entries: ShelfFilm[]): string[] {
   return [...set].sort((a, b) => a.localeCompare(b));
 }
 
+export function getAvailableLanguages(entries: ShelfFilm[]): Array<{ label: string; count: number }> {
+  const counts = new Map<string, number>();
+  for (const entry of entries) {
+    const lang = entry.film.language?.trim();
+    if (lang) {
+      counts.set(lang, (counts.get(lang) ?? 0) + 1);
+    }
+  }
+  return [...counts.entries()]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .map(([label, count]) => ({ label, count }));
+}
+
+export function getAvailableActors(entries: ShelfFilm[]): Array<{ label: string; count: number }> {
+  const counts = new Map<string, number>();
+  for (const entry of entries) {
+    for (const actor of entry.film.actors ?? []) {
+      const clean = actor.trim();
+      if (clean) {
+        counts.set(clean, (counts.get(clean) ?? 0) + 1);
+      }
+    }
+  }
+  return [...counts.entries()]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .map(([label, count]) => ({ label, count }));
+}
+
+export function matchesUniverseTag(film: Film, targetUniverse: string): boolean {
+  const target = targetUniverse.trim().toLowerCase();
+  const franchise = (film.franchise ?? '').trim().toLowerCase();
+  const title = film.title.trim().toLowerCase();
+
+  if (franchise === target) return true;
+  if (franchise && franchise.includes(target)) return true;
+
+  if (target === 'mcu') {
+    return (
+      franchise.includes('marvel') ||
+      franchise.includes('avengers') ||
+      franchise.includes('iron man') ||
+      franchise.includes('captain america') ||
+      franchise.includes('thor') ||
+      franchise.includes('guardians of the galaxy') ||
+      franchise.includes('spider-man (mcu') ||
+      /\b(iron man|avengers|thor:|captain america|guardians of the galaxy|doctor strange|black panther|ant-man|shang-chi|eternals)\b/.test(
+        title,
+      )
+    );
+  }
+
+  if (target === 'dc') {
+    return (
+      franchise === 'dc' ||
+      franchise.includes('dc ') ||
+      franchise.includes('batman') ||
+      franchise.includes('dark knight') ||
+      franchise.includes('superman') ||
+      franchise.includes('justice league') ||
+      /\b(the batman|batman|dark knight|man of steel|aquaman|wonder woman|joker|justice league|shazam|suicide squad)\b/.test(
+        title,
+      )
+    );
+  }
+
+  if (target === 'the matrix trilogy') {
+    return franchise.includes('matrix') || /\bthe matrix\b/.test(title);
+  }
+
+  if (target === 'the dark knight trilogy') {
+    return (
+      franchise.includes('dark knight') ||
+      /\b(batman begins|the dark knight)\b/.test(title)
+    );
+  }
+
+  return false;
+}
+
+export function getAvailableFranchises(entries: ShelfFilm[]): string[] {
+  const set = new Set<string>(PRESET_UNIVERSES);
+  for (const entry of entries) {
+    if (entry.film.franchise?.trim()) {
+      set.add(entry.film.franchise.trim());
+    }
+  }
+  return [...set];
+}
+
 export function matchesFilterState(
   entry: ShelfFilm,
   filters: FilterState,
@@ -115,6 +215,9 @@ export function matchesFilterState(
       const haystack = [
         film.title,
         film.director ?? '',
+        film.language ?? '',
+        film.franchise ?? '',
+        ...(film.actors ?? []),
         film.year ? String(film.year) : '',
         ...film.genres,
         ...entry.watches.map((w) => w.watchedWith ?? ''),
@@ -143,6 +246,32 @@ export function matchesFilterState(
     if (film.director !== filters.director) {
       return false;
     }
+  }
+
+  if (filters.language !== 'all') {
+    if ((film.language ?? 'Unspecified') !== filters.language) {
+      return false;
+    }
+  }
+
+  if (filters.actor !== 'all') {
+    if (!(film.actors ?? []).includes(filters.actor)) {
+      return false;
+    }
+  }
+
+  if (filters.franchise !== 'all') {
+    if (!matchesUniverseTag(film, filters.franchise)) {
+      return false;
+    }
+  }
+
+  if (filters.devotional === 'devotional' && !film.devotional) {
+    return false;
+  }
+
+  if (filters.devotional === 'non-devotional' && film.devotional) {
+    return false;
   }
 
   if (filters.minRating > 0) {
@@ -190,6 +319,10 @@ export function hasActiveAttributeFilter(filters: FilterState): boolean {
     filters.decade !== 'all' ||
     filters.genre !== 'all' ||
     filters.director !== 'all' ||
+    filters.language !== 'all' ||
+    filters.actor !== 'all' ||
+    filters.franchise !== 'all' ||
+    filters.devotional !== 'all' ||
     filters.minRating > 0 ||
     filters.search.trim().length > 0 ||
     filters.collection !== 'all'

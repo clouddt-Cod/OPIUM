@@ -12,6 +12,9 @@ interface TmdbSeedRecord {
   posterPath?: string;
   backdropPath?: string;
   genres?: string[];
+  language?: string;
+  actors?: string[];
+  franchise?: string;
 }
 
 const tmdbMetadata = tmdbMetadataRaw as Record<string, TmdbSeedRecord>;
@@ -24,6 +27,10 @@ export interface SeedFilmSpec {
   director: string;
   runtime: number;
   genres: string[];
+  language?: string;
+  actors?: string[];
+  franchise?: string;
+  devotional?: boolean;
   spineColor: string;
   spineInk: string;
   accentHex: string;
@@ -917,6 +924,56 @@ export const SEED_FILM_SPECS: SeedFilmSpec[] = [
     ],
   },
   {
+    id: 'film-annamayya',
+    tmdbId: 80798,
+    title: 'Annamayya',
+    year: 1997,
+    director: 'K. Raghavendra Rao',
+    runtime: 150,
+    genres: ['Drama', 'History', 'Music'],
+    language: 'Telugu',
+    actors: ['Nagarjuna Akkineni', 'Ramya Krishnan', 'Kasturi Shankar', 'Suman'],
+    devotional: true,
+    spineColor: 'oklch(0.56 0.14 68)',
+    spineInk: 'oklch(0.16 0.02 60)',
+    accentHex: '#E0AC48',
+    bgHex: '#251B0E',
+    motif: 'aperture',
+    synopsis: 'Chronicles the spiritual awakening of 15th-century saint-poet Tallapaka Annamacharya, whose devotional compositions praising Lord Venkateswara echoed across Tirumala.',
+    watches: [
+      {
+        watchedAt: '2024-01-12T19:30:00.000Z',
+        rating: 5,
+        format: 'Home Media',
+      },
+    ],
+  },
+  {
+    id: 'film-sri-ramadasu',
+    tmdbId: 63434,
+    title: 'Sri Ramadasu',
+    year: 2006,
+    director: 'K. Raghavendra Rao',
+    runtime: 150,
+    genres: ['Drama', 'History', 'Music'],
+    language: 'Telugu',
+    actors: ['Nagarjuna Akkineni', 'Sneha', 'Suman', 'Archana'],
+    devotional: true,
+    spineColor: 'oklch(0.49 0.14 38)',
+    spineInk: 'oklch(0.96 0.01 75)',
+    accentHex: '#DF8B49',
+    bgHex: '#26160F',
+    motif: 'frame',
+    synopsis: 'A devoted musician and saint sacrifices worldly comforts to construct a historic temple for Lord Rama in Bhadrachalam, enduring trials with unwavering bhakti.',
+    watches: [
+      {
+        watchedAt: '2024-01-05T19:00:00.000Z',
+        rating: 4.5,
+        format: 'Streaming',
+      },
+    ],
+  },
+  {
     id: 'film-beau-travail',
     tmdbId: 14626,
     title: 'Beau Travail',
@@ -987,6 +1044,10 @@ export function buildSeedRecords(): {
         bgHex: spec.bgHex,
       }),
       genres: tmdb?.genres && tmdb.genres.length > 0 ? tmdb.genres : spec.genres,
+      language: tmdb?.language ?? spec.language,
+      actors: tmdb?.actors ?? spec.actors,
+      franchise: tmdb?.franchise ?? spec.franchise,
+      devotional: Boolean(spec.devotional),
       spineColor: spec.spineColor,
       spineInk: spec.spineInk,
       paletteExtracted: !tmdb?.posterPath,

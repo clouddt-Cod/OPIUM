@@ -1,4 +1,4 @@
-const APP_SHELL_CACHE = 'sr-shell-v2';
+const APP_SHELL_CACHE = 'sr-shell-v3';
 const POSTER_CACHE = 'sr-posters-v1';
 const MAX_POSTER_CACHE_BYTES = 60 * 1024 * 1024; // <= 60 MB for iOS Safari eviction safety
 

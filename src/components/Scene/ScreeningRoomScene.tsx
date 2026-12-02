@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Plus } from 'lucide-react';
+import { ArrowLeft, Pause, Play, Plus, SkipForward } from 'lucide-react';
 import { useLibrarySnapshot, libraryStore } from '@/data/libraryStore';
 import type { ShelfFilm } from '@/data/types';
 import { buildShelfFilms } from '@/lib/filters';
 import { resolveBackdropImageSrc, scheduleIdlePaletteExtraction } from '@/lib/palette';
-import { sensory } from '@/lib/sensory';
+import { sensory, type GalleryAudioSnapshot } from '@/lib/sensory';
 import { MediaHolder } from '@/components/Scene/MediaHolder';
 
 export type RoomLayer = 'room' | 'index' | 'journal' | 'log' | 'archive';
@@ -47,6 +47,23 @@ export function ScreeningRoomScene({
   const [discSlidOut, setDiscSlidOut] = useState(false);
   const [flippedBack, setFlippedBack] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
+  const [viewportHeight, setViewportHeight] = useState(() =>
+    typeof window !== 'undefined' ? window.innerHeight : 900,
+  );
+  const [audioState, setAudioState] = useState<GalleryAudioSnapshot>(() => sensory.getState());
+
+  useEffect(() => {
+    const cleanupAudio = sensory.initGalleryAudio();
+    const unsubscribe = sensory.subscribe(setAudioState);
+    return () => {
+      unsubscribe();
+      cleanupAudio();
+    };
+  }, []);
+
+  useEffect(() => {
+    sensory.setRoomFocusDuck(Boolean(inspectedId) || activeLayer !== 'room');
+  }, [inspectedId, activeLayer]);
 
   const smoothRef = useRef(0);
   const targetRef = useRef(0);
@@ -64,11 +81,21 @@ export function ScreeningRoomScene({
   } | null>(null);
 
   useEffect(() => {
-    const updateSize = () => setIsMobile(window.innerWidth < 768);
+    const updateSize = () => {
+      setIsMobile(window.innerWidth < 768);
+      setViewportHeight(window.innerHeight);
+    };
     updateSize();
     window.addEventListener('resize', updateSize);
     return () => window.removeEventListener('resize', updateSize);
   }, []);
+
+  const stageScale =
+    !isMobile && viewportHeight < 740
+      ? Math.max(0.66, Math.min(1, (viewportHeight - 175) / 515))
+      : isMobile && viewportHeight < 680
+        ? Math.max(0.76, Math.min(1, (viewportHeight - 190) / 420))
+        : 1;
 
   useEffect(() => {
     if (!focusFilmId) return;
@@ -329,7 +356,7 @@ export function ScreeningRoomScene({
           finishStageDrag(event.clientX);
         }
       }}
-      className="relative flex h-dvh min-h-[540px] w-full flex-col justify-between overflow-hidden bg-void px-4 pt-3 pb-4 sm:px-6 sm:py-6 md:px-12 md:py-8"
+      className="relative flex h-dvh w-full flex-col justify-between overflow-hidden bg-void px-4 pt-3 pb-3 sm:px-6 sm:py-4 md:px-10 md:py-5"
     >
       {/* Sunlit Warm Cream Atelier Ambient Depth */}
       <div
@@ -374,7 +401,7 @@ export function ScreeningRoomScene({
       />
 
       {/* Couture Cream & Emerald Masthead Header */}
-      <header className="relative z-30 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+      <header className="relative z-30 flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <div className="flex flex-wrap items-center gap-4 sm:gap-6">
           {inspectedEntry ? (
             <button
@@ -496,7 +523,7 @@ export function ScreeningRoomScene({
       {/* Curved 3D Floating Movie Book Stage */}
       <section
         aria-label="Films floating in curved space"
-        className="cinema-stage relative z-10 flex flex-1 items-center justify-center"
+        className="cinema-stage relative z-10 flex min-h-0 flex-1 items-center justify-center"
         style={{ touchAction: inspectedId ? 'pan-y' : 'none' }}
         onClick={(event) => {
           if (inspectedId && event.target === event.currentTarget) {
@@ -536,7 +563,10 @@ export function ScreeningRoomScene({
             ) : null}
           </div>
         ) : (
-          <div className="relative h-[340px] w-full max-w-[1440px] sm:h-[420px] md:h-[510px]">
+          <div
+            className="relative h-full max-h-[500px] min-h-[240px] w-full max-w-[1440px] origin-center transition-transform duration-150"
+            style={stageScale < 1 ? { transform: `scale(${stageScale.toFixed(3)})` } : undefined}
+          >
             {entries.map((entry, index) => {
               const delta = index - smoothIndex;
               if (Math.abs(delta) > 4.4) {
@@ -626,7 +656,7 @@ export function ScreeningRoomScene({
       </section>
 
       {/* Deep Emerald Typography Title Plate on Cream Floor */}
-      <footer className="relative z-20 flex min-h-[90px] flex-col items-center justify-end text-center md:min-h-[128px]">
+      <footer className="relative z-20 flex shrink-0 flex-col items-center justify-end pt-1 text-center">
         {activeEntry ? (
           <div className="max-w-3xl space-y-1.5">
             {activeEntry.film.tagline && inspectedEntry ? (
@@ -684,7 +714,7 @@ export function ScreeningRoomScene({
             ) : entries.length > 1 ? (
               <div
                 aria-label="Shelf film markers"
-                className="flex flex-wrap items-center justify-center gap-1.5 pt-2"
+                className="flex flex-wrap items-center justify-center gap-1.5 px-16 pt-2 sm:px-0"
               >
                 {entries.slice(0, 24).map((item, idx) => {
                   const isCurrent = idx === roundedCenterIndex;
@@ -712,6 +742,50 @@ export function ScreeningRoomScene({
           </div>
         ) : null}
       </footer>
+
+      {/* Discreet Cream/Emerald gallery audio pill (corner-anchored, loudness-matched across 4 tracks) */}
+      <div
+        aria-label="Gallery soundtrack"
+        className="font-ui fixed right-3 bottom-3 z-20 inline-flex items-center gap-1 rounded-full border border-emerald/25 bg-[#F8E7C9]/92 px-2.5 py-1 text-xs text-ivory shadow-sm backdrop-blur-md sm:right-8 sm:bottom-6 sm:py-1.5"
+      >
+        <button
+          type="button"
+          onClick={() => void sensory.toggleMusic()}
+          aria-label={audioState.playing && !audioState.muted ? 'Pause salon audio' : 'Play salon audio'}
+          className="inline-flex min-h-[28px] items-center gap-1.5 px-1 font-medium transition hover:text-emerald"
+        >
+          {audioState.playing && !audioState.muted ? (
+            <Pause className="h-3 w-3 shrink-0 text-emerald" aria-hidden="true" />
+          ) : (
+            <Play className="h-3 w-3 shrink-0 text-emerald" aria-hidden="true" />
+          )}
+          <span
+            aria-hidden="true"
+            className="flex items-end gap-[2px]"
+            style={{ height: '10px' }}
+          >
+            <span
+              className={`w-[2px] rounded-full bg-emerald transition-all duration-500 ${
+                audioState.playing && !audioState.muted ? 'h-[9px] animate-pulse' : 'h-[3px] opacity-40'
+              }`}
+            />
+            <span
+              className={`w-[2px] rounded-full bg-emerald transition-all duration-700 ${
+                audioState.playing && !audioState.muted ? 'h-[6px] animate-pulse' : 'h-[3px] opacity-40'
+              }`}
+            />
+          </span>
+          <span className="hidden max-w-[155px] truncate sm:inline">{audioState.trackTitle}</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => void sensory.nextTrack()}
+          aria-label={`Next track (${audioState.trackTitle})`}
+          className="inline-flex min-h-[28px] items-center rounded-full px-1 text-ash transition hover:text-emerald"
+        >
+          <SkipForward className="h-3 w-3" aria-hidden="true" />
+        </button>
+      </div>
     </div>
   );
 }

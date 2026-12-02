@@ -14,6 +14,7 @@ import type {
 } from '@/data/types';
 import { parseLibraryBackup, serializeLibraryBackup } from '@/lib/backup';
 import { getSharedUsername, isPublicReadOnly } from '@/lib/navigation';
+import { autoClassifyFilm } from '@/lib/notesImporter';
 
 export interface OutboxRecord {
   id: string;
@@ -241,6 +242,10 @@ export interface AddFilmInput {
   posterDataUrl?: string;
   backdropPath?: string;
   genres?: string[];
+  language?: string;
+  actors?: string[];
+  franchise?: string;
+  devotional?: boolean;
   spineColor?: string;
   spineInk?: string;
   status?: ShelfStatus;
@@ -422,7 +427,9 @@ export class LibraryStore {
           await this.replaceLocalDbWith(seed.films, seed.watches, seed.lists, seed.settings);
         }
       } else if (this.currentUser) {
-        void this.syncNow().catch(() => {});
+        void this.syncNow()
+          .then(() => this.enrichExistingFilmsMetadata())
+          .catch(() => {});
       }
       this.emit();
       return this.currentUser;
@@ -508,7 +515,7 @@ export class LibraryStore {
       initialSettings,
     );
     await this.enqueueAllActiveForSync();
-    await this.syncNow().catch(() => {});
+    void this.syncNow().catch(() => {});
     this.emit();
     return body.user;
   }
@@ -531,6 +538,7 @@ export class LibraryStore {
       getSafeLocalStorage()?.setItem(LOCAL_SESSION_KEY, JSON.stringify(user));
       this.currentUser = user;
       await this.replaceLocalDbWith(record.films, record.watches, record.lists, record.settings);
+      void this.enrichExistingFilmsMetadata().catch(() => {});
       return user;
     }
 
@@ -570,6 +578,7 @@ export class LibraryStore {
       );
     }
     this.emit();
+    void this.enrichExistingFilmsMetadata().catch(() => {});
     return body.user;
   }
 
@@ -711,8 +720,31 @@ export class LibraryStore {
         (f) => (!f.posterPath && f.tmdbId) || (f.id === 'film-beau-travail' && f.tmdbId === 1423),
       );
       const settingsRow = await this.db!.settings.get('owner');
+      const seedById = new Map(seed.films.map((f) => [f.id, f]));
+      const metadataUpdates = existingFilms
+        .map((f): Film | null => {
+          const seedMatch = seedById.get(f.id);
+          if (!seedMatch) return null;
+          if (
+            f.language &&
+            (f.actors?.length ?? 0) > 0 &&
+            (!seedMatch.franchise || f.franchise) &&
+            (!seedMatch.devotional || f.devotional)
+          ) {
+            return null;
+          }
+          return {
+            ...f,
+            language: f.language ?? seedMatch.language,
+            actors: f.actors && f.actors.length > 0 ? f.actors : seedMatch.actors,
+            franchise: f.franchise ?? seedMatch.franchise,
+            devotional: f.devotional ?? seedMatch.devotional,
+          };
+        })
+        .filter((f): f is Film => Boolean(f));
+
       const needsBrandUpdate = !settingsRow || settingsRow.heroHeading === "Everything I've watched";
-      if (needsPosterBackfill || missingSeedFilms.length > 0 || needsBrandUpdate) {
+      if (needsPosterBackfill || missingSeedFilms.length > 0 || metadataUpdates.length > 0 || needsBrandUpdate) {
         await this.db!.transaction(
           'rw',
           this.db!.films,
@@ -726,10 +758,15 @@ export class LibraryStore {
             if (needsPosterBackfill) {
               await this.db!.films.bulkPut(seed.films);
               await this.db!.watches.bulkPut(seed.watches);
-            } else if (missingSeedFilms.length > 0) {
-              await this.db!.films.bulkPut(missingSeedFilms);
-              if (missingSeedWatches.length > 0) {
-                await this.db!.watches.bulkPut(missingSeedWatches);
+            } else {
+              if (missingSeedFilms.length > 0) {
+                await this.db!.films.bulkPut(missingSeedFilms);
+                if (missingSeedWatches.length > 0) {
+                  await this.db!.watches.bulkPut(missingSeedWatches);
+                }
+              }
+              if (metadataUpdates.length > 0) {
+                await this.db!.films.bulkPut(metadataUpdates);
               }
             }
           },
@@ -866,6 +903,10 @@ export class LibraryStore {
       posterDataUrl,
       backdropPath: input.backdropPath,
       genres: input.genres && input.genres.length > 0 ? input.genres : ['Drama'],
+      language: input.language?.trim() || undefined,
+      actors: input.actors?.map((a) => a.trim()).filter(Boolean),
+      franchise: input.franchise?.trim() || undefined,
+      devotional: Boolean(input.devotional),
       spineColor: input.spineColor ?? swatch.bg,
       spineInk: input.spineInk ?? swatch.ink,
       paletteExtracted: Boolean(input.spineColor),
@@ -1073,6 +1114,141 @@ export class LibraryStore {
     });
     this.scheduleBackgroundSync();
     this.emit();
+  }
+
+  /**
+   * Non-destructively fills missing language, cast, universe, and devotional tags on
+   * existing logged films (e.g. after updating an already-registered account), preserving
+   * all ratings, watch dates, notes, lists, and titles.
+   */
+  async enrichExistingFilmsMetadata(): Promise<number> {
+    if (!this.db) return 0;
+    const films = await this.db.films.toArray();
+    const activeFilms = films.filter((f) => !f.deletedAt);
+    if (activeFilms.length === 0) return 0;
+
+    const seed = buildSeedRecords();
+    const seedById = new Map(seed.films.map((f) => [f.id, f]));
+    const seedByTmdbId = new Map(seed.films.filter((f) => f.tmdbId).map((f) => [f.tmdbId!, f]));
+
+    const updates: Film[] = [];
+    const needsRemoteTmdb: Film[] = [];
+    const now = new Date().toISOString();
+
+    for (const film of activeFilms) {
+      const seedMatch = seedById.get(film.id) ?? (film.tmdbId ? seedByTmdbId.get(film.tmdbId) : undefined);
+      const classified = autoClassifyFilm({
+        title: film.title,
+        genres: film.genres,
+        synopsis: film.synopsis,
+        franchise: film.franchise ?? seedMatch?.franchise,
+        devotional: film.devotional || seedMatch?.devotional,
+      });
+
+      const nextLanguage = film.language || seedMatch?.language;
+      const nextActors = film.actors && film.actors.length > 0 ? film.actors : seedMatch?.actors;
+      const nextFranchise = film.franchise || classified.franchise;
+      const nextDevotional = Boolean(film.devotional) || classified.devotional;
+
+      const changed =
+        nextLanguage !== film.language ||
+        (!film.actors?.length && Boolean(nextActors?.length)) ||
+        nextFranchise !== film.franchise ||
+        nextDevotional !== Boolean(film.devotional);
+
+      if (changed) {
+        updates.push({
+          ...film,
+          language: nextLanguage,
+          actors: nextActors,
+          franchise: nextFranchise,
+          devotional: nextDevotional,
+          updatedAt: now,
+        });
+      }
+
+      if (film.tmdbId && film.tmdbId > 0 && (!nextLanguage || !nextActors?.length)) {
+        needsRemoteTmdb.push(film);
+      }
+    }
+
+    // Fetch missing TMDB details for older custom-logged films (small safe batch)
+    if (typeof fetch === 'function' && needsRemoteTmdb.length > 0) {
+      const slice = needsRemoteTmdb.slice(0, 12);
+      for (let i = 0; i < slice.length; i += 3) {
+        const batch = slice.slice(i, i + 3);
+        await Promise.all(
+          batch.map(async (film) => {
+            try {
+              const res = await fetch(`/api/tmdb/movie?id=${encodeURIComponent(String(film.tmdbId))}`, {
+                credentials: 'include',
+              });
+              if (!res.ok) return;
+              const d = (await res.json()) as {
+                language?: string;
+                actors?: string[];
+                franchise?: string;
+                devotional?: boolean;
+                keywords?: string[];
+              };
+              const base = updates.find((u) => u.id === film.id) ?? film;
+              const auto = autoClassifyFilm({
+                title: base.title,
+                genres: base.genres,
+                synopsis: base.synopsis,
+                keywords: d.keywords,
+                franchise: base.franchise || d.franchise,
+                devotional: base.devotional || d.devotional,
+              });
+              const updated: Film = {
+                ...base,
+                language: base.language || d.language,
+                actors: base.actors && base.actors.length > 0 ? base.actors : d.actors,
+                franchise: base.franchise || auto.franchise,
+                devotional: Boolean(base.devotional) || auto.devotional,
+                updatedAt: now,
+              };
+              const existingIdx = updates.findIndex((u) => u.id === film.id);
+              if (existingIdx >= 0) {
+                updates[existingIdx] = updated;
+              } else if (
+                updated.language !== film.language ||
+                (!film.actors?.length && Boolean(updated.actors?.length)) ||
+                updated.franchise !== film.franchise ||
+                updated.devotional !== Boolean(film.devotional)
+              ) {
+                updates.push(updated);
+              }
+            } catch {
+              // Ignore offline/network errors cleanly
+            }
+          }),
+        );
+      }
+    }
+
+    if (updates.length === 0) return 0;
+
+    await this.db.transaction('rw', this.db.films, this.db.outbox, async () => {
+      await this.db!.films.bulkPut(updates);
+      if (this.currentUser) {
+        for (const film of updates) {
+          await this.db!.outbox.put({
+            id: generateId('obx'),
+            entityType: 'film',
+            entityId: film.id,
+            payload: film,
+            createdAt: now,
+          });
+        }
+      }
+    });
+
+    if (this.currentUser) {
+      this.scheduleBackgroundSync();
+    }
+    this.emit();
+    return updates.length;
   }
 
   async syncNow(): Promise<{ synced: number; latestSeq: number }> {

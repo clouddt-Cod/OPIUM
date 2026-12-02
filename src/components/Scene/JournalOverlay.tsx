@@ -95,46 +95,64 @@ export function JournalOverlay({ onClose, onSelectFilm }: JournalOverlayProps) {
 
         {/* Chronological editorial rows */}
         <div className="space-y-10">
-          {months.map((month) => (
-            <section key={month.key} className="space-y-4">
-              <h3 className="text-2xl text-ash">{month.label}</h3>
-              <div className="divide-y divide-emerald/15">
-                {month.rows.map(({ film, watch }) => {
-                  const day = watch.watchedAt.slice(8, 10);
-                  return (
-                    <button
-                      key={watch.id}
-                      type="button"
-                      onClick={() => onSelectFilm(film.id)}
-                      className="flex min-h-[54px] w-full items-baseline justify-between gap-4 py-3 text-left hover:text-emerald"
-                    >
-                      <div className="flex min-w-0 items-baseline gap-4">
-                        <span className="w-7 shrink-0 text-xl text-ash tabular-nums">{day}</span>
-                        <span className="truncate text-2xl text-ivory">{film.title}</span>
-                        <span className="font-ui hidden truncate text-xs text-ash sm:inline">
-                          {[film.director, film.year ? String(film.year) : null, watch.format]
-                            .filter(Boolean)
-                            .join(', ')}
-                        </span>
-                      </div>
+          {months.length === 0 ? (
+            <p className="font-ui py-8 text-sm text-ash">
+              No screenings logged yet. Add watched films to build your monthly screening diary.
+            </p>
+          ) : (
+            months.map((month) => (
+              <section key={month.key} className="space-y-4">
+                <h3 className="text-2xl text-ash">{month.label}</h3>
+                <div className="divide-y divide-emerald/15">
+                  {month.rows.map(({ film, watch }) => {
+                    const day = watch.watchedAt.slice(8, 10);
+                    const subtitle = [
+                      film.director,
+                      film.year ? String(film.year) : null,
+                      film.language,
+                      watch.format,
+                    ]
+                      .filter(Boolean)
+                      .join(', ');
+                    return (
+                      <button
+                        key={watch.id}
+                        type="button"
+                        onClick={() => onSelectFilm(film.id)}
+                        className="flex min-h-[54px] w-full items-baseline justify-between gap-4 py-3 text-left hover:text-emerald"
+                      >
+                        <div className="flex min-w-0 items-baseline gap-4">
+                          <span className="w-7 shrink-0 text-xl text-ash tabular-nums">{day}</span>
+                          <div className="min-w-0">
+                            <span className="block break-words text-xl leading-snug text-ivory sm:inline sm:text-2xl">
+                              {film.title}
+                            </span>
+                            {subtitle ? (
+                              <span className="font-ui mt-0.5 block text-xs text-ash sm:mt-0 sm:ml-3 sm:inline">
+                                {subtitle}
+                              </span>
+                            ) : null}
+                          </div>
+                        </div>
 
-                      <div className="font-ui flex shrink-0 items-center gap-3 text-xs tabular-nums">
-                        {watch.rewatch ? (
-                          <Repeat className="h-3.5 w-3.5 text-ember" aria-hidden="true" />
-                        ) : null}
-                        {watch.rating ? (
-                          <span className="inline-flex items-center gap-1 text-tungsten">
-                            <Star className="h-3.5 w-3.5" fill="currentColor" aria-hidden="true" />
-                            {watch.rating.toFixed(1)}
-                          </span>
-                        ) : null}
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
-          ))}
+                        <div className="font-ui flex shrink-0 items-center gap-3 text-xs tabular-nums">
+                          {watch.rewatch ? (
+                            <Repeat className="h-3.5 w-3.5 text-ember" aria-hidden="true" />
+                          ) : null}
+                          {watch.rating ? (
+                            <span className="inline-flex items-center gap-1 text-tungsten">
+                              <Star className="h-3.5 w-3.5" fill="currentColor" aria-hidden="true" />
+                              {watch.rating.toFixed(1)}
+                            </span>
+                          ) : null}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+            ))
+          )}
         </div>
 
         {/* Director index */}
