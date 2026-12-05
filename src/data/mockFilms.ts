@@ -1,5 +1,5 @@
 import tmdbMetadataRaw from '@/data/tmdbMetadata.json';
-import type { Film, FilmList, Settings, Watch, WatchFormat } from '@/data/types';
+import type { Film, FilmList, MediaType, Settings, Watch, WatchFormat } from '@/data/types';
 
 interface TmdbSeedRecord {
   tmdbId: number;
@@ -22,6 +22,12 @@ const tmdbMetadata = tmdbMetadataRaw as Record<string, TmdbSeedRecord>;
 export interface SeedFilmSpec {
   id: string;
   tmdbId: number;
+  mediaType?: MediaType;
+  seasonNumber?: number;
+  seasonName?: string;
+  episodeCount?: number;
+  episodeRuntime?: number;
+  totalSeasons?: number;
   title: string;
   year: number;
   director: string;
@@ -229,6 +235,12 @@ export const SEED_FILM_SPECS: SeedFilmSpec[] = [
         watchedAt: '2025-03-02T21:15:00.000Z',
         rating: 5,
         format: 'Home Media',
+      },
+      {
+        watchedAt: '2024-07-14T19:00:00.000Z',
+        rating: 4.5,
+        format: 'Home Media',
+        watchedWith: 'Sam',
       },
     ],
   },
@@ -483,7 +495,7 @@ export const SEED_FILM_SPECS: SeedFilmSpec[] = [
   },
   {
     id: 'film-la-chimera',
-    tmdbId: 842544,
+    tmdbId: 0,
     title: 'La Chimera',
     year: 2023,
     director: 'Alice Rohrwacher',
@@ -699,29 +711,6 @@ export const SEED_FILM_SPECS: SeedFilmSpec[] = [
     ],
   },
   {
-    id: 'film-interstellar',
-    tmdbId: 157336,
-    title: 'Interstellar',
-    year: 2014,
-    director: 'Christopher Nolan',
-    runtime: 169,
-    genres: ['Sci-Fi', 'Drama'],
-    spineColor: 'oklch(0.45 0.07 240)',
-    spineInk: 'oklch(0.95 0.01 75)',
-    accentHex: '#D8A252',
-    bgHex: '#131822',
-    motif: 'aperture',
-    synopsis: 'A former pilot crosses a wormhole near Saturn to search for a habitable home for humanity.',
-    watches: [
-      {
-        watchedAt: '2024-07-14T19:00:00.000Z',
-        rating: 4.5,
-        format: 'Home Media',
-        watchedWith: 'Sam',
-      },
-    ],
-  },
-  {
     id: 'film-moonlight',
     tmdbId: 376867,
     title: 'Moonlight',
@@ -791,7 +780,7 @@ export const SEED_FILM_SPECS: SeedFilmSpec[] = [
   },
   {
     id: 'film-tampopo',
-    tmdbId: 11837,
+    tmdbId: 0,
     title: 'Tampopo',
     year: 1985,
     director: 'Juzo Itami',
@@ -974,6 +963,37 @@ export const SEED_FILM_SPECS: SeedFilmSpec[] = [
     ],
   },
   {
+    id: 'film-sarvam-shakthi-mayam-s1',
+    tmdbId: 228318,
+    mediaType: 'tv',
+    seasonNumber: 1,
+    seasonName: 'Season 1',
+    episodeCount: 10,
+    episodeRuntime: 30,
+    totalSeasons: 1,
+    title: 'Sarvam Shakthi Mayam (Season 1)',
+    year: 2023,
+    director: 'BVS Ravi',
+    runtime: 300,
+    genres: ['Drama'],
+    language: 'Telugu',
+    actors: ['Sanjay Suri', 'Priyamani', 'Samir Soni', 'Ashlesha Thakur'],
+    devotional: true,
+    spineColor: 'oklch(0.52 0.14 42)',
+    spineInk: 'oklch(0.96 0.01 75)',
+    accentHex: '#E09A48',
+    bgHex: '#26180F',
+    motif: 'aperture',
+    synopsis: 'The personal journey of an atheist writer and a dysfunctional family as they embark on a pilgrimage to visit all 18 Maha Shakti Peethas.',
+    watches: [
+      {
+        watchedAt: '2024-01-02T19:00:00.000Z',
+        rating: 4.5,
+        format: 'Streaming',
+      },
+    ],
+  },
+  {
     id: 'film-beau-travail',
     tmdbId: 14626,
     title: 'Beau Travail',
@@ -1029,7 +1049,13 @@ export function buildSeedRecords(): {
     films.push({
       id: spec.id,
       tmdbId: spec.tmdbId,
-      title: tmdb?.title ?? spec.title,
+      mediaType: spec.mediaType ?? 'movie',
+      seasonNumber: spec.seasonNumber,
+      seasonName: spec.seasonName,
+      episodeCount: spec.episodeCount,
+      episodeRuntime: spec.episodeRuntime,
+      totalSeasons: spec.totalSeasons,
+      title: spec.seasonName && tmdb?.title ? `${tmdb.title} (${spec.seasonName})` : (tmdb?.title ?? spec.title),
       year: tmdb?.year ?? spec.year,
       director: tmdb?.director ?? spec.director,
       runtime: tmdb?.runtime ?? spec.runtime,

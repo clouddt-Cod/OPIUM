@@ -2,9 +2,17 @@ export type WatchFormat = 'Cinema' | 'Streaming' | 'Home Media' | 'Festival';
 
 export type ShelfStatus = 'watched' | 'watchlist';
 
+export type MediaType = 'movie' | 'tv' | 'anime';
+
 export interface Film {
   id: string;
   tmdbId?: number;
+  mediaType?: MediaType;
+  seasonNumber?: number;
+  seasonName?: string;
+  episodeCount?: number;
+  episodeRuntime?: number;
+  totalSeasons?: number;
   title: string;
   year?: number;
   director?: string;
@@ -40,6 +48,11 @@ export interface Watch {
   watchedWith?: string;
   privateNote?: string;
   rewatch?: boolean;
+  seasonNumber?: number;
+  seasonLabel?: string;
+  episodesWatched?: number;
+  episodeRange?: string;
+  watchRuntimeMinutes?: number;
   createdAt: string;
   updatedAt: string;
   deletedAt?: string;
@@ -81,6 +94,7 @@ export type SortField = 'loggedAt' | 'watchedAt' | 'year' | 'rating' | 'title' |
 export interface FilterState {
   search: string;
   collection: ShelfCollection;
+  mediaType: 'all' | MediaType;
   decade: string;
   genre: string;
   director: string;

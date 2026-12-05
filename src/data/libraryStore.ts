@@ -6,6 +6,7 @@ import type {
   FilmList,
   LibraryBackupPayload,
   LibrarySnapshot,
+  MediaType,
   Settings,
   ShelfStatus,
   UserAccount,
@@ -234,6 +235,12 @@ function hasIndexedDb(): boolean {
 
 export interface AddFilmInput {
   tmdbId?: number;
+  mediaType?: MediaType;
+  seasonNumber?: number;
+  seasonName?: string;
+  episodeCount?: number;
+  episodeRuntime?: number;
+  totalSeasons?: number;
   title: string;
   year?: number;
   director?: string;
@@ -258,6 +265,11 @@ export interface AddFilmInput {
     format?: WatchFormat;
     watchedWith?: string;
     privateNote?: string;
+    seasonNumber?: number;
+    seasonLabel?: string;
+    episodesWatched?: number;
+    episodeRange?: string;
+    watchRuntimeMinutes?: number;
   };
 }
 
@@ -269,6 +281,11 @@ export interface AddWatchInput {
   watchedWith?: string;
   privateNote?: string;
   rewatch?: boolean;
+  seasonNumber?: number;
+  seasonLabel?: string;
+  episodesWatched?: number;
+  episodeRange?: string;
+  watchRuntimeMinutes?: number;
 }
 
 const DEFAULT_SPINE_SWATCHES = [
@@ -725,20 +742,35 @@ export class LibraryStore {
         .map((f): Film | null => {
           const seedMatch = seedById.get(f.id);
           if (!seedMatch) return null;
-          if (
-            f.language &&
-            (f.actors?.length ?? 0) > 0 &&
-            (!seedMatch.franchise || f.franchise) &&
-            (!seedMatch.devotional || f.devotional)
-          ) {
+          const isCollidingSeedRepair = Boolean(
+            seedMatch.tmdbId === 0 && f.tmdbId !== 0 && f.title !== seedMatch.title,
+          );
+          const targetDevotional = Boolean(seedMatch.devotional);
+          const needsFix =
+            isCollidingSeedRepair ||
+            !f.language ||
+            (f.actors?.length ?? 0) === 0 ||
+            Boolean(seedMatch.franchise && !f.franchise) ||
+            Boolean(f.devotional) !== targetDevotional;
+          if (!needsFix) {
             return null;
+          }
+          if (isCollidingSeedRepair) {
+            return {
+              ...f,
+              ...seedMatch,
+              status: f.status,
+              favorite: f.favorite,
+              listIds: f.listIds,
+              devotional: targetDevotional,
+            };
           }
           return {
             ...f,
             language: f.language ?? seedMatch.language,
             actors: f.actors && f.actors.length > 0 ? f.actors : seedMatch.actors,
             franchise: f.franchise ?? seedMatch.franchise,
-            devotional: f.devotional ?? seedMatch.devotional,
+            devotional: targetDevotional,
           };
         })
         .filter((f): f is Film => Boolean(f));
@@ -830,7 +862,7 @@ export class LibraryStore {
     payload: unknown,
   ): Promise<void> {
     const record: OutboxRecord = {
-      id: generateId('obx'),
+      id: `${entityType}:${entityId}`,
       entityType,
       entityId,
       payload,
@@ -843,17 +875,30 @@ export class LibraryStore {
     await this.db.outbox.put(record);
   }
 
-  async findMatchingFilm(title: string, year?: number, tmdbId?: number): Promise<Film | undefined> {
+  async findMatchingFilm(
+    title: string,
+    year?: number,
+    tmdbId?: number,
+    mediaType?: MediaType,
+    seasonNumber?: number,
+  ): Promise<Film | undefined> {
     const normalized = title.trim().toLowerCase();
+    const targetIsMovie = (mediaType ?? 'movie') === 'movie';
     const snapshot = await this.getSnapshot();
     return snapshot.films.find((film) => {
-      if (tmdbId && film.tmdbId === tmdbId) {
-        return true;
+      const filmIsMovie = (film.mediaType ?? 'movie') === 'movie';
+      if (tmdbId && film.tmdbId === tmdbId && filmIsMovie === targetIsMovie) {
+        if ((film.seasonNumber ?? null) === (seasonNumber ?? null)) {
+          return true;
+        }
       }
       if (film.title.trim().toLowerCase() !== normalized) {
         return false;
       }
       if (year && film.year && film.year !== year) {
+        return false;
+      }
+      if ((film.seasonNumber ?? null) !== (seasonNumber ?? null)) {
         return false;
       }
       return true;
@@ -862,7 +907,13 @@ export class LibraryStore {
 
   async addFilm(input: AddFilmInput): Promise<{ filmId: string; rewatchAdded: boolean }> {
     const now = new Date().toISOString();
-    const existing = await this.findMatchingFilm(input.title, input.year, input.tmdbId);
+    const existing = await this.findMatchingFilm(
+      input.title,
+      input.year,
+      input.tmdbId,
+      input.mediaType,
+      input.seasonNumber,
+    );
 
     if (existing && input.watch) {
       await this.addWatch({
@@ -873,6 +924,11 @@ export class LibraryStore {
         watchedWith: input.watch.watchedWith,
         privateNote: input.watch.privateNote,
         rewatch: true,
+        seasonNumber: input.watch.seasonNumber ?? input.seasonNumber,
+        seasonLabel: input.watch.seasonLabel ?? input.seasonName,
+        episodesWatched: input.watch.episodesWatched ?? input.episodeCount,
+        episodeRange: input.watch.episodeRange,
+        watchRuntimeMinutes: input.watch.watchRuntimeMinutes,
       });
       return { filmId: existing.id, rewatchAdded: true };
     }
@@ -892,13 +948,30 @@ export class LibraryStore {
         : undefined);
 
     const status: ShelfStatus = input.status ?? (input.watch ? 'watched' : 'watchlist');
+    const mediaType: MediaType = input.mediaType ?? 'movie';
+    const resolvedRuntime =
+      input.runtime ??
+      (mediaType !== 'movie' && input.episodeRuntime && input.episodeCount
+        ? input.episodeRuntime * input.episodeCount
+        : mediaType === 'anime'
+          ? 24
+          : mediaType === 'tv'
+            ? 45
+            : 112);
+
     const film: Film = {
       id: filmId,
       tmdbId: input.tmdbId,
+      mediaType,
+      seasonNumber: input.seasonNumber,
+      seasonName: input.seasonName?.trim() || undefined,
+      episodeCount: input.episodeCount,
+      episodeRuntime: input.episodeRuntime,
+      totalSeasons: input.totalSeasons,
       title: input.title.trim(),
       year: input.year,
       director: input.director?.trim() || undefined,
-      runtime: input.runtime ?? 112,
+      runtime: resolvedRuntime,
       posterPath: input.posterPath,
       posterDataUrl,
       backdropPath: input.backdropPath,
@@ -930,6 +1003,11 @@ export class LibraryStore {
             watchedWith: input.watch?.watchedWith,
             privateNote: input.watch?.privateNote,
             rewatch: false,
+            seasonNumber: input.watch?.seasonNumber ?? input.seasonNumber,
+            seasonLabel: input.watch?.seasonLabel ?? input.seasonName,
+            episodesWatched: input.watch?.episodesWatched ?? input.episodeCount,
+            episodeRange: input.watch?.episodeRange,
+            watchRuntimeMinutes: input.watch?.watchRuntimeMinutes,
             createdAt: now,
             updatedAt: now,
             syncSeq: 0,
@@ -975,6 +1053,11 @@ export class LibraryStore {
       watchedWith: input.watchedWith?.trim() || undefined,
       privateNote: input.privateNote?.trim() || undefined,
       rewatch: input.rewatch,
+      seasonNumber: input.seasonNumber,
+      seasonLabel: input.seasonLabel?.trim() || undefined,
+      episodesWatched: input.episodesWatched,
+      episodeRange: input.episodeRange?.trim() || undefined,
+      watchRuntimeMinutes: input.watchRuntimeMinutes,
       createdAt: now,
       updatedAt: now,
       syncSeq: 0,
@@ -1137,20 +1220,33 @@ export class LibraryStore {
 
     for (const film of activeFilms) {
       const seedMatch = seedById.get(film.id) ?? (film.tmdbId ? seedByTmdbId.get(film.tmdbId) : undefined);
+      const isCollidingSeedRepair = Boolean(
+        seedById.has(film.id) &&
+          seedMatch &&
+          seedMatch.tmdbId === 0 &&
+          film.tmdbId !== 0 &&
+          film.title !== seedMatch.title,
+      );
+      const effectiveFilm = isCollidingSeedRepair && seedMatch ? { ...film, ...seedMatch, status: film.status, favorite: film.favorite, listIds: film.listIds } : film;
+
       const classified = autoClassifyFilm({
-        title: film.title,
-        genres: film.genres,
-        synopsis: film.synopsis,
-        franchise: film.franchise ?? seedMatch?.franchise,
-        devotional: film.devotional || seedMatch?.devotional,
+        title: effectiveFilm.title,
+        genres: effectiveFilm.genres,
+        synopsis: effectiveFilm.synopsis,
+        franchise: effectiveFilm.franchise ?? seedMatch?.franchise,
+        devotional: seedMatch ? Boolean(seedMatch.devotional) : undefined,
       });
 
-      const nextLanguage = film.language || seedMatch?.language;
-      const nextActors = film.actors && film.actors.length > 0 ? film.actors : seedMatch?.actors;
-      const nextFranchise = film.franchise || classified.franchise;
-      const nextDevotional = Boolean(film.devotional) || classified.devotional;
+      const nextLanguage = effectiveFilm.language || seedMatch?.language;
+      const nextActors = effectiveFilm.actors && effectiveFilm.actors.length > 0 ? effectiveFilm.actors : seedMatch?.actors;
+      const nextFranchise = effectiveFilm.franchise || classified.franchise;
+      // Repair starter films accidentally tagged devotional by earlier broad matching
+      const nextDevotional = seedMatch
+        ? Boolean(seedMatch.devotional)
+        : classified.devotional;
 
       const changed =
+        isCollidingSeedRepair ||
         nextLanguage !== film.language ||
         (!film.actors?.length && Boolean(nextActors?.length)) ||
         nextFranchise !== film.franchise ||
@@ -1158,7 +1254,7 @@ export class LibraryStore {
 
       if (changed) {
         updates.push({
-          ...film,
+          ...effectiveFilm,
           language: nextLanguage,
           actors: nextActors,
           franchise: nextFranchise,
@@ -1167,8 +1263,8 @@ export class LibraryStore {
         });
       }
 
-      if (film.tmdbId && film.tmdbId > 0 && (!nextLanguage || !nextActors?.length)) {
-        needsRemoteTmdb.push(film);
+      if (effectiveFilm.tmdbId && effectiveFilm.tmdbId > 0 && (!nextLanguage || !nextActors?.length)) {
+        needsRemoteTmdb.push(effectiveFilm);
       }
     }
 
@@ -1180,7 +1276,9 @@ export class LibraryStore {
         await Promise.all(
           batch.map(async (film) => {
             try {
-              const res = await fetch(`/api/tmdb/movie?id=${encodeURIComponent(String(film.tmdbId))}`, {
+              const endpoint =
+                (film.mediaType ?? 'movie') === 'movie' ? '/api/tmdb/movie' : '/api/tmdb/tv';
+              const res = await fetch(`${endpoint}?id=${encodeURIComponent(String(film.tmdbId))}`, {
                 credentials: 'include',
               });
               if (!res.ok) return;
@@ -1234,7 +1332,7 @@ export class LibraryStore {
       if (this.currentUser) {
         for (const film of updates) {
           await this.db!.outbox.put({
-            id: generateId('obx'),
+            id: `film:${film.id}`,
             entityType: 'film',
             entityId: film.id,
             payload: film,
@@ -1260,16 +1358,41 @@ export class LibraryStore {
       return { synced: pending, latestSeq: this.memory.lastSyncSeq };
     }
 
-    const outbox = await this.db.outbox.toArray();
+    const rawOutbox = await this.db.outbox.toArray();
+    // Coalesce any duplicate legacy outbox records keeping only the latest per entity
+    const dedupMap = new Map<string, OutboxRecord>();
+    for (const item of rawOutbox) {
+      const key = `${item.entityType}:${item.entityId}`;
+      const existing = dedupMap.get(key);
+      if (!existing || item.createdAt.localeCompare(existing.createdAt) >= 0) {
+        dedupMap.set(key, item);
+      }
+    }
+    const staleIds = rawOutbox
+      .filter((item) => dedupMap.get(`${item.entityType}:${item.entityId}`)?.id !== item.id)
+      .map((item) => item.id);
+    if (staleIds.length > 0) {
+      await this.db.outbox.bulkDelete(staleIds);
+    }
+
+    const outbox = [...dedupMap.values()];
     let ackedCount = 0;
     let latestSeq = 0;
 
     if (outbox.length > 0) {
+      const pushedVersionById = new Map(outbox.map((item) => [item.id, item.createdAt]));
       const pushRes = await this.syncPort.pushOutbox(outbox);
       ackedCount = pushRes.ackedIds.length;
       latestSeq = pushRes.latestSeq;
       if (pushRes.ackedIds.length > 0) {
-        await this.db.outbox.bulkDelete(pushRes.ackedIds);
+        const latestRows = await this.db.outbox.bulkGet(pushRes.ackedIds);
+        const safeDeleteIds = pushRes.ackedIds.filter((id, idx) => {
+          const currentRow = latestRows[idx];
+          return currentRow && currentRow.createdAt === pushedVersionById.get(id);
+        });
+        if (safeDeleteIds.length > 0) {
+          await this.db.outbox.bulkDelete(safeDeleteIds);
+        }
       }
     }
 
@@ -1353,6 +1476,9 @@ export class LibraryStore {
       this.db.lists,
       this.db.settings,
       async () => {
+        await this.db!.films.clear();
+        await this.db!.watches.clear();
+        await this.db!.lists.clear();
         await this.db!.settings.put(payload.settings);
         await this.db!.lists.bulkPut(payload.lists);
         await this.db!.films.bulkPut(payload.films);
@@ -1378,9 +1504,10 @@ export class LibraryStore {
     ]);
     let count = 0;
     await this.db.transaction('rw', this.db.outbox, async () => {
+      await this.db!.outbox.clear();
       for (const film of films) {
         await this.db!.outbox.put({
-          id: generateId('obx'),
+          id: `film:${film.id}`,
           entityType: 'film',
           entityId: film.id,
           payload: film,
@@ -1390,7 +1517,7 @@ export class LibraryStore {
       }
       for (const watch of watches) {
         await this.db!.outbox.put({
-          id: generateId('obx'),
+          id: `watch:${watch.id}`,
           entityType: 'watch',
           entityId: watch.id,
           payload: watch,
@@ -1400,7 +1527,7 @@ export class LibraryStore {
       }
       for (const list of lists) {
         await this.db!.outbox.put({
-          id: generateId('obx'),
+          id: `list:${list.id}`,
           entityType: 'list',
           entityId: list.id,
           payload: list,
@@ -1410,7 +1537,7 @@ export class LibraryStore {
       }
       if (settingsRow) {
         await this.db!.outbox.put({
-          id: generateId('obx'),
+          id: 'settings:owner',
           entityType: 'settings',
           entityId: 'owner',
           payload: settingsRow,
@@ -1428,6 +1555,11 @@ export class LibraryStore {
       const data = await this.syncPort.fetchPublicLibrary(username);
       this.publicOwner = data.owner ?? null;
       if (!data.owner && (!data.films || data.films.length === 0)) {
+        if (username) {
+          getSafeLocalStorage()?.setItem(PUBLIC_DIRTY_KEY, '1');
+          await this.replaceLocalDbWith([], [], [], { ...DEFAULT_SETTINGS });
+          return true;
+        }
         return false;
       }
       getSafeLocalStorage()?.setItem(PUBLIC_DIRTY_KEY, '1');

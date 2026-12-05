@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, ChevronDown, ChevronUp, Repeat, Star } from 'lucide-react';
 import { libraryStore } from '@/data/libraryStore';
-import type { Film, ShelfStatus, WatchFormat } from '@/data/types';
+import type { Film, MediaType, ShelfStatus, WatchFormat } from '@/data/types';
 import {
   autoClassifyFilm,
   HttpMetadataAdapter,
   NotesImporter,
   type ParsedNoteLine,
   type TmdbCandidate,
+  type TvSeasonSummary,
 } from '@/lib/notesImporter';
 
 export interface LogOverlayProps {
@@ -26,6 +27,7 @@ export function LogOverlay({ onClose, onAddedFilm }: LogOverlayProps) {
   const [title, setTitle] = useState('');
   const [suggestions, setSuggestions] = useState<TmdbCandidate[]>([]);
   const [selectedCandidate, setSelectedCandidate] = useState<TmdbCandidate | null>(null);
+  const [seriesRootCandidate, setSeriesRootCandidate] = useState<TmdbCandidate | null>(null);
   const [year, setYear] = useState('');
   const [director, setDirector] = useState('');
   const [language, setLanguage] = useState('');
@@ -33,6 +35,11 @@ export function LogOverlay({ onClose, onAddedFilm }: LogOverlayProps) {
   const [actorsText, setActorsText] = useState('');
   const [devotional, setDevotional] = useState(false);
   const [showManualTags, setShowManualTags] = useState(false);
+  const [mediaType, setMediaType] = useState<MediaType>('movie');
+  const [seasons, setSeasons] = useState<TvSeasonSummary[]>([]);
+  const [selectedSeason, setSelectedSeason] = useState<string>('series');
+  const [episodeRange, setEpisodeRange] = useState('');
+  const [episodesWatched, setEpisodesWatched] = useState('');
   const [status, setStatus] = useState<ShelfStatus>('watched');
   const [format, setFormat] = useState<WatchFormat>('Streaming');
   const [watchedDate, setWatchedDate] = useState(() => new Date().toISOString().slice(0, 10));
@@ -56,13 +63,21 @@ export function LogOverlay({ onClose, onAddedFilm }: LogOverlayProps) {
     }
 
     const timer = window.setTimeout(async () => {
+      const seasonNum =
+        selectedSeason !== 'series' ? Number.parseInt(selectedSeason, 10) || undefined : undefined;
       const [match, candidates] = await Promise.all([
-        libraryStore.findMatchingFilm(query, year ? Number.parseInt(year, 10) : undefined),
+        libraryStore.findMatchingFilm(
+          query,
+          year ? Number.parseInt(year, 10) : undefined,
+          selectedCandidate?.tmdbId,
+          mediaType,
+          seasonNum,
+        ),
         selectedCandidate ? Promise.resolve([]) : adapter.searchTitle(query),
       ]);
       if (active) {
         setExistingMatch(match);
-        setSuggestions(candidates.slice(0, 4));
+        setSuggestions(candidates.slice(0, 5));
         setTmdbStatus(adapter.lastStatus);
       }
     }, 220);
@@ -71,7 +86,7 @@ export function LogOverlay({ onClose, onAddedFilm }: LogOverlayProps) {
       active = false;
       window.clearTimeout(timer);
     };
-  }, [title, year, adapter, selectedCandidate]);
+  }, [title, year, adapter, selectedCandidate, mediaType, selectedSeason]);
 
   const handleMatchNotes = async () => {
     if (!notesDraft.trim()) return;
@@ -120,11 +135,35 @@ export function LogOverlay({ onClose, onAddedFilm }: LogOverlayProps) {
       synopsis: selectedCandidate?.synopsis,
       keywords: selectedCandidate?.keywords,
       franchise: franchise.trim() || selectedCandidate?.franchise,
-      devotional: devotional || selectedCandidate?.devotional,
+      devotional,
     });
+    const seasonNum =
+      mediaType !== 'movie' && selectedSeason !== 'series'
+        ? Number.parseInt(selectedSeason, 10) || undefined
+        : undefined;
+    const seasonSummary = seasonNum
+      ? seasons.find((s) => s.seasonNumber === seasonNum)
+      : undefined;
+    const parsedEpWatched = episodesWatched ? Number.parseInt(episodesWatched, 10) : undefined;
+    const finalSeasonLabel = seasonNum
+      ? seasonSummary?.name ?? `Season ${seasonNum}`
+      : mediaType !== 'movie'
+        ? 'Complete Series'
+        : undefined;
+    const displayTitle =
+      seasonNum && !new RegExp(`season\\s*${seasonNum}\\b`, 'i').test(cleanTitle)
+        ? `${cleanTitle} (${finalSeasonLabel})`
+        : cleanTitle;
+
     const res = await libraryStore.addFilm({
       tmdbId: selectedCandidate?.tmdbId,
-      title: cleanTitle,
+      mediaType,
+      seasonNumber: seasonNum,
+      seasonName: finalSeasonLabel,
+      episodeCount: seasonSummary?.episodeCount ?? selectedCandidate?.episodeCount,
+      episodeRuntime: selectedCandidate?.episodeRuntime,
+      totalSeasons: selectedCandidate?.totalSeasons,
+      title: displayTitle,
       year: Number.isFinite(numericYear) ? numericYear : undefined,
       director: selectedCandidate?.director ?? (director.trim() || undefined),
       runtime: selectedCandidate?.runtime,
@@ -145,12 +184,24 @@ export function LogOverlay({ onClose, onAddedFilm }: LogOverlayProps) {
               format,
               watchedWith: watchedWith.trim() || undefined,
               privateNote: privateNote.trim() || undefined,
+              seasonNumber: seasonNum,
+              seasonLabel: finalSeasonLabel,
+              episodesWatched:
+                Number.isFinite(parsedEpWatched) && (parsedEpWatched ?? 0) > 0
+                  ? parsedEpWatched
+                  : seasonSummary?.episodeCount ?? selectedCandidate?.episodeCount,
+              episodeRange: episodeRange.trim() || undefined,
             }
           : undefined,
     });
 
     setTitle('');
     setSelectedCandidate(null);
+    setMediaType('movie');
+    setSeasons([]);
+    setSelectedSeason('series');
+    setEpisodeRange('');
+    setEpisodesWatched('');
     setYear('');
     setDirector('');
     setLanguage('');
@@ -160,7 +211,7 @@ export function LogOverlay({ onClose, onAddedFilm }: LogOverlayProps) {
     setWatchedWith('');
     setPrivateNote('');
     setQuickFeedback(
-      res.rewatchAdded ? `Logged rewatch of ${cleanTitle}.` : `Added ${cleanTitle} to room.`,
+      res.rewatchAdded ? `Logged rewatch of ${displayTitle}.` : `Added ${displayTitle} to room.`,
     );
     onAddedFilm(res.filmId);
   };
@@ -183,11 +234,11 @@ export function LogOverlay({ onClose, onAddedFilm }: LogOverlayProps) {
               <ArrowLeft className="h-4 w-4 text-emerald" strokeWidth={1.75} aria-hidden="true" />
               <span>Back</span>
             </button>
-            <h2 className="text-4xl tracking-tight text-ivory md:text-5xl">Add your movies</h2>
+            <h2 className="text-4xl tracking-tight text-ivory md:text-5xl">Add to your room</h2>
           </div>
         </div>
 
-        {/* 15-second Quick-Log with live TMDB lookup */}
+        {/* 15-second Quick-Log with live TMDB Movie + TV + Anime lookup */}
         <form onSubmit={handleQuickLogSubmit} className="font-ui space-y-5">
           {existingMatch ? (
             <p className="flex items-center gap-2 text-sm text-ember" role="status">
@@ -198,7 +249,7 @@ export function LogOverlay({ onClose, onAddedFilm }: LogOverlayProps) {
 
           <div className="space-y-1 border-b border-emerald/25 pb-2">
             <label htmlFor="ql-title" className="text-xs text-ash">
-              Film title (searches TMDB automatically)
+              Title (movies, TV series &amp; anime via TMDB)
             </label>
             <input
               id="ql-title"
@@ -209,14 +260,21 @@ export function LogOverlay({ onClose, onAddedFilm }: LogOverlayProps) {
                 setTitle(e.target.value);
                 if (selectedCandidate) {
                   setSelectedCandidate(null);
+                  setSeriesRootCandidate(null);
+                  setMediaType('movie');
+                  setSeasons([]);
+                  setSelectedSeason('series');
+                  setEpisodeRange('');
+                  setEpisodesWatched('');
                   setYear('');
                   setDirector('');
                   setLanguage('');
                   setFranchise('');
                   setActorsText('');
+                  setDevotional(false);
                 }
               }}
-              placeholder="Start typing a film title..."
+              placeholder="Search film, TV show, or anime..."
               className="font-display w-full bg-transparent text-3xl text-ivory placeholder:text-ash/55 focus:outline-none"
             />
           </div>
@@ -233,20 +291,50 @@ export function LogOverlay({ onClose, onAddedFilm }: LogOverlayProps) {
               <div className="flex flex-wrap gap-4">
                 {suggestions.map((cand) => (
                   <button
-                    key={`${cand.tmdbId}-${cand.title}`}
+                    key={`${cand.mediaType ?? 'movie'}-${cand.tmdbId}-${cand.title}`}
                     type="button"
                     onClick={() => {
+                      const nextType: MediaType = cand.mediaType ?? 'movie';
+                      const classifiedCand = autoClassifyFilm({
+                        title: cand.title,
+                        genres: cand.genres,
+                        synopsis: cand.synopsis,
+                        keywords: cand.keywords,
+                        franchise: cand.franchise,
+                        devotional: cand.devotional,
+                      });
                       setSelectedCandidate(cand);
+                      setSeriesRootCandidate(nextType !== 'movie' ? cand : null);
+                      setMediaType(nextType);
+                      setSeasons(cand.seasons ?? []);
+                      setSelectedSeason('series');
+                      setEpisodeRange('');
+                      setEpisodesWatched(cand.episodeCount ? String(cand.episodeCount) : '');
                       setTitle(cand.title);
                       setYear(cand.year ? String(cand.year) : '');
                       setDirector(cand.director ?? '');
                       setLanguage(cand.language ?? '');
                       setFranchise(cand.franchise ?? '');
                       setActorsText((cand.actors ?? []).join(', '));
+                      setDevotional(Boolean(classifiedCand.devotional));
                       setSuggestions([]);
-                      void adapter.fetchMovieDetails(cand.tmdbId).then((details) => {
+                      const fetchPromise =
+                        nextType === 'movie'
+                          ? adapter.fetchMovieDetails(cand.tmdbId)
+                          : adapter.fetchTvDetails(cand.tmdbId);
+                      void fetchPromise.then((details) => {
                         if (!details) return;
+                        if (details.mediaType) setMediaType(details.mediaType);
+                        if (details.seasons && details.seasons.length > 0) {
+                          setSeasons(details.seasons);
+                        }
+                        if (details.episodeCount) {
+                          setEpisodesWatched(String(details.episodeCount));
+                        }
                         setSelectedCandidate((prev) =>
+                          prev && prev.tmdbId === cand.tmdbId ? { ...prev, ...details } : prev,
+                        );
+                        setSeriesRootCandidate((prev) =>
                           prev && prev.tmdbId === cand.tmdbId ? { ...prev, ...details } : prev,
                         );
                         if (details.director) {
@@ -278,8 +366,17 @@ export function LogOverlay({ onClose, onAddedFilm }: LogOverlayProps) {
                         className="h-10 w-7 rounded-[2px] object-cover"
                       />
                     ) : null}
-                    <span>
-                      {cand.title} {cand.year ? `(${cand.year})` : ''}
+                    <span className="flex flex-wrap items-center gap-1.5">
+                      <span>
+                        {cand.title} {cand.year ? `(${cand.year})` : ''}
+                      </span>
+                      <span className="rounded-full border border-emerald/25 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wider text-emerald">
+                        {cand.mediaType === 'anime'
+                          ? 'Anime'
+                          : cand.mediaType === 'tv'
+                            ? 'Series'
+                            : 'Film'}
+                      </span>
                     </span>
                   </button>
                 ))}
@@ -323,7 +420,7 @@ export function LogOverlay({ onClose, onAddedFilm }: LogOverlayProps) {
 
             <div className="border-b border-emerald/20 pb-1.5">
               <label htmlFor="ql-director" className="block text-xs text-ash">
-                Director
+                {mediaType === 'movie' ? 'Director' : 'Creator / Studio'}
               </label>
               <input
                 id="ql-director"
@@ -335,6 +432,99 @@ export function LogOverlay({ onClose, onAddedFilm }: LogOverlayProps) {
               />
             </div>
           </div>
+
+          {/* Season / Episodes selector when logging a TV Series or Anime */}
+          {mediaType !== 'movie' || seasons.length > 0 ? (
+            <div className="grid gap-5 rounded-xl border border-emerald/15 bg-[#F4DFBA]/45 p-4 sm:grid-cols-3">
+              <div className="border-b border-emerald/20 pb-1.5">
+                <label htmlFor="ql-season" className="block text-xs text-ash">
+                  Season / Scope
+                </label>
+                <select
+                  id="ql-season"
+                  value={selectedSeason}
+                  onChange={(e) => {
+                    const nextVal = e.target.value;
+                    setSelectedSeason(nextVal);
+                    if (nextVal !== 'series' && selectedCandidate?.tmdbId) {
+                      const sNum = Number.parseInt(nextVal, 10);
+                      const found = seasons.find((s) => s.seasonNumber === sNum);
+                      if (found?.episodeCount) {
+                        setEpisodesWatched(String(found.episodeCount));
+                        setEpisodeRange(`Ep 1–${found.episodeCount}`);
+                      }
+                      void adapter.fetchTvSeasonDetails(selectedCandidate.tmdbId, sNum).then((sd) => {
+                        if (!sd) return;
+                        if (sd.episodeCount) setEpisodesWatched(String(sd.episodeCount));
+                        if (sd.year) setYear(String(sd.year));
+                        setSelectedCandidate((prev) =>
+                          prev
+                            ? {
+                                ...prev,
+                                ...sd,
+                                posterPath: sd.posterPath ?? prev.posterPath,
+                                synopsis: sd.synopsis || prev.synopsis,
+                              }
+                            : prev,
+                        );
+                      });
+                    } else if (seriesRootCandidate) {
+                      setEpisodeRange('');
+                      setSelectedCandidate(seriesRootCandidate);
+                      setYear(seriesRootCandidate.year ? String(seriesRootCandidate.year) : '');
+                      setEpisodesWatched(
+                        seriesRootCandidate.episodeCount ? String(seriesRootCandidate.episodeCount) : '',
+                      );
+                    } else if (selectedCandidate) {
+                      setEpisodeRange('');
+                      if (selectedCandidate.episodeCount) {
+                        setEpisodesWatched(String(selectedCandidate.episodeCount));
+                      }
+                    }
+                  }}
+                  className="min-h-[40px] w-full bg-transparent text-sm text-ivory focus:outline-none"
+                >
+                  <option value="series" className="bg-cream text-ivory">
+                    Complete Series{selectedCandidate?.totalSeasons ? ` (${selectedCandidate.totalSeasons}S)` : ''}
+                  </option>
+                  {seasons.map((s) => (
+                    <option key={s.seasonNumber} value={String(s.seasonNumber)} className="bg-cream text-ivory">
+                      {s.name}{s.episodeCount ? ` (${s.episodeCount} ep)` : ''}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="border-b border-emerald/20 pb-1.5">
+                <label htmlFor="ql-episodes" className="block text-xs text-ash">
+                  Episodes watched
+                </label>
+                <input
+                  id="ql-episodes"
+                  type="number"
+                  min={1}
+                  value={episodesWatched}
+                  onChange={(e) => setEpisodesWatched(e.target.value)}
+                  placeholder="All"
+                  className="min-h-[40px] w-full bg-transparent text-sm text-ivory placeholder:text-ash/55 focus:outline-none"
+                />
+              </div>
+
+              <div className="border-b border-emerald/20 pb-1.5">
+                <label htmlFor="ql-ep-range" className="block text-xs text-ash">
+                  Episode range note
+                </label>
+                <input
+                  id="ql-ep-range"
+                  type="text"
+                  value={episodeRange}
+                  onChange={(e) => setEpisodeRange(e.target.value)}
+                  placeholder="Ep 1–12 or Cour 1"
+                  className="min-h-[40px] w-full bg-transparent text-sm text-ivory placeholder:text-ash/55 focus:outline-none"
+                />
+              </div>
+            </div>
+          ) : null}
 
           {/* Auto-detected metadata override drawer (optional; silent unless opened) */}
           <div className="space-y-4">
@@ -516,6 +706,27 @@ export function LogOverlay({ onClose, onAddedFilm }: LogOverlayProps) {
                   className="min-h-[40px] w-full bg-transparent text-sm italic text-ivory placeholder:text-ash/55 focus:outline-none"
                 />
               </div>
+
+              {title.trim().length >= 2 ? (
+                <div
+                  aria-hidden="true"
+                  className="relative flex flex-wrap items-center justify-between gap-3 rounded-[4px] border border-dashed border-emerald/30 bg-[#F4DFBA]/45 px-4 py-3"
+                >
+                  <div className="min-w-0 space-y-0.5">
+                    <p className="font-mono text-[9px] uppercase tracking-[0.18em] text-tungsten">
+                      Admit One · {mediaType === 'anime' ? 'Anime' : mediaType === 'tv' ? 'Series' : 'Film'} · {format}
+                    </p>
+                    <p className="font-display truncate text-xl text-ivory">
+                      {title.trim()}
+                      {mediaType !== 'movie' && selectedSeason !== 'series' ? ` (Season ${selectedSeason})` : ''}
+                    </p>
+                  </div>
+                  <div className="font-mono text-right text-[10px] uppercase tracking-[0.14em] text-ash tabular-nums">
+                    <span className="block text-ivory">{watchedDate}</span>
+                    <span>{rating > 0 ? `${rating.toFixed(1)} / 5 ★` : 'Unrated'}</span>
+                  </div>
+                </div>
+              ) : null}
             </div>
           ) : (
             <div className="flex justify-end">
@@ -536,7 +747,7 @@ export function LogOverlay({ onClose, onAddedFilm }: LogOverlayProps) {
         <section className="space-y-4 border-t border-emerald/15 pt-8">
           <h3 className="text-2xl text-ivory">Import from Apple Notes</h3>
           <p className="font-ui text-sm text-ash">
-            Paste Apple Notes lines: bullets, checkboxes (- [x] Watched, - [ ] Watchlist), Watchlist: headers, ratings (5/5, 8/10, ⭐⭐⭐⭐), and dates (2025-11-04). Full TMDB metadata is auto-fetched.
+            Paste Apple Notes lines for movies, TV seasons, or anime (e.g. Attack on Titan S03 (2018) 5/5, - [ ] Succession Season 4, ratings 5/5 or ⭐⭐⭐⭐, and dates 2025-11-04).
           </p>
 
           <textarea
@@ -587,6 +798,20 @@ export function LogOverlay({ onClose, onAddedFilm }: LogOverlayProps) {
                       <span className="text-ash">
                         {line.selectedCandidate?.year ?? line.parsedYear ?? ''}
                       </span>
+                      {line.selectedCandidate?.mediaType === 'anime' ? (
+                        <span className="ml-2 rounded-full border border-emerald/30 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-emerald">
+                          Anime
+                        </span>
+                      ) : line.selectedCandidate?.mediaType === 'tv' ? (
+                        <span className="ml-2 rounded-full border border-emerald/30 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-emerald">
+                          Series
+                        </span>
+                      ) : null}
+                      {line.parsedSeasonLabel ? (
+                        <span className="ml-1.5 rounded-full bg-emerald/12 px-2 py-0.5 text-[10px] font-medium text-emerald">
+                          {line.parsedSeasonLabel}
+                        </span>
+                      ) : null}
                       {line.targetStatus === 'watchlist' ? (
                         <span className="ml-2 rounded-full border border-emerald/30 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-emerald">
                           Watchlist
@@ -621,7 +846,7 @@ export function LogOverlay({ onClose, onAddedFilm }: LogOverlayProps) {
                     <div className="flex flex-wrap gap-3 text-xs">
                       {line.candidates.map((cand) => (
                         <button
-                          key={cand.tmdbId}
+                          key={`${cand.mediaType ?? 'movie'}-${cand.tmdbId}-${cand.title}`}
                           type="button"
                           onClick={() =>
                             setReviewQueue((prev) =>

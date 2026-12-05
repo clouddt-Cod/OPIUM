@@ -11,6 +11,7 @@ export function getDefaultFilterState(): FilterState {
   return {
     search: '',
     collection: 'all',
+    mediaType: 'all',
     decade: 'all',
     genre: 'all',
     director: 'all',
@@ -210,10 +211,18 @@ export function matchesFilterState(
       }
     }
 
+    if (filters.mediaType !== 'all') {
+      if ((film.mediaType ?? 'movie') !== filters.mediaType) {
+        return false;
+      }
+    }
+
     const query = filters.search.trim().toLowerCase();
     if (query) {
       const haystack = [
         film.title,
+        film.seasonName ?? '',
+        film.mediaType ?? 'movie',
         film.director ?? '',
         film.language ?? '',
         film.franchise ?? '',
@@ -224,7 +233,9 @@ export function matchesFilterState(
       ]
         .join(' ')
         .toLowerCase();
-      if (!haystack.includes(query)) {
+      const fold = (s: string) =>
+        s.replace(/[^a-z0-9\s]/g, ' ').replace(/([kgcjtdpbs])h/g, '$1').replace(/([a-z])\1+/g, '$1');
+      if (!haystack.includes(query) && !fold(haystack).includes(fold(query))) {
         return false;
       }
     }
@@ -316,6 +327,7 @@ export function filterAndSortShelfFilms(entries: ShelfFilm[], filters: FilterSta
 
 export function hasActiveAttributeFilter(filters: FilterState): boolean {
   return (
+    filters.mediaType !== 'all' ||
     filters.decade !== 'all' ||
     filters.genre !== 'all' ||
     filters.director !== 'all' ||

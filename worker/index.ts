@@ -192,16 +192,47 @@ let didEnsureFilmColumns = false;
 async function ensureExtendedFilmColumns(db: Env['DB']): Promise<void> {
   if (didEnsureFilmColumns) return;
   try {
-    const info = await db.prepare('PRAGMA table_info(films)').all<{ name?: string }>();
-    const cols = new Set((info.results ?? []).map((r) => String(r.name ?? '')));
+    const [filmInfo, watchInfo] = await Promise.all([
+      db.prepare('PRAGMA table_info(films)').all<{ name?: string }>(),
+      db.prepare('PRAGMA table_info(watches)').all<{ name?: string }>(),
+    ]);
+    const filmCols = new Set((filmInfo.results ?? []).map((r) => String(r.name ?? '')));
+    const watchCols = new Set((watchInfo.results ?? []).map((r) => String(r.name ?? '')));
     const alters: D1PreparedStatement[] = [];
-    if (!cols.has('language')) alters.push(db.prepare('ALTER TABLE films ADD COLUMN language TEXT'));
-    if (!cols.has('actors_json')) {
+    if (!filmCols.has('language')) alters.push(db.prepare('ALTER TABLE films ADD COLUMN language TEXT'));
+    if (!filmCols.has('actors_json')) {
       alters.push(db.prepare("ALTER TABLE films ADD COLUMN actors_json TEXT NOT NULL DEFAULT '[]'"));
     }
-    if (!cols.has('franchise')) alters.push(db.prepare('ALTER TABLE films ADD COLUMN franchise TEXT'));
-    if (!cols.has('devotional')) {
+    if (!filmCols.has('franchise')) alters.push(db.prepare('ALTER TABLE films ADD COLUMN franchise TEXT'));
+    if (!filmCols.has('devotional')) {
       alters.push(db.prepare('ALTER TABLE films ADD COLUMN devotional INTEGER NOT NULL DEFAULT 0'));
+    }
+    if (!filmCols.has('media_type')) {
+      alters.push(db.prepare("ALTER TABLE films ADD COLUMN media_type TEXT NOT NULL DEFAULT 'movie'"));
+    }
+    if (!filmCols.has('season_number')) {
+      alters.push(db.prepare('ALTER TABLE films ADD COLUMN season_number INTEGER'));
+    }
+    if (!filmCols.has('season_name')) {
+      alters.push(db.prepare('ALTER TABLE films ADD COLUMN season_name TEXT'));
+    }
+    if (!filmCols.has('episode_count')) {
+      alters.push(db.prepare('ALTER TABLE films ADD COLUMN episode_count INTEGER'));
+    }
+    if (!filmCols.has('episode_runtime')) {
+      alters.push(db.prepare('ALTER TABLE films ADD COLUMN episode_runtime INTEGER'));
+    }
+    if (!watchCols.has('season_number')) {
+      alters.push(db.prepare('ALTER TABLE watches ADD COLUMN season_number INTEGER'));
+    }
+    if (!watchCols.has('season_label')) {
+      alters.push(db.prepare('ALTER TABLE watches ADD COLUMN season_label TEXT'));
+    }
+    if (!watchCols.has('episodes_watched')) {
+      alters.push(db.prepare('ALTER TABLE watches ADD COLUMN episodes_watched INTEGER'));
+    }
+    if (!watchCols.has('episode_range')) {
+      alters.push(db.prepare('ALTER TABLE watches ADD COLUMN episode_range TEXT'));
     }
     if (alters.length > 0) {
       await db.batch(alters);
@@ -216,6 +247,11 @@ function mapFilmRow(row: Record<string, unknown>) {
   return {
     id: String(row.id),
     tmdbId: typeof row.tmdb_id === 'number' ? row.tmdb_id : undefined,
+    mediaType: row.media_type === 'tv' || row.media_type === 'anime' ? row.media_type : 'movie',
+    seasonNumber: typeof row.season_number === 'number' ? row.season_number : undefined,
+    seasonName: typeof row.season_name === 'string' ? row.season_name : undefined,
+    episodeCount: typeof row.episode_count === 'number' ? row.episode_count : undefined,
+    episodeRuntime: typeof row.episode_runtime === 'number' ? row.episode_runtime : undefined,
     title: String(row.title),
     year: typeof row.year === 'number' ? row.year : undefined,
     director: typeof row.director === 'string' ? row.director : undefined,
@@ -250,6 +286,10 @@ function mapWatchRow(row: Record<string, unknown>, includePrivate: boolean) {
     format: String(row.format ?? 'Streaming'),
     watchedWith: typeof row.watched_with === 'string' ? row.watched_with : undefined,
     rewatch: Boolean(row.rewatch),
+    seasonNumber: typeof row.season_number === 'number' ? row.season_number : undefined,
+    seasonLabel: typeof row.season_label === 'string' ? row.season_label : undefined,
+    episodesWatched: typeof row.episodes_watched === 'number' ? row.episodes_watched : undefined,
+    episodeRange: typeof row.episode_range === 'string' ? row.episode_range : undefined,
     createdAt: String(row.created_at),
     updatedAt: String(row.updated_at),
     deletedAt: typeof row.deleted_at === 'string' ? row.deleted_at : undefined,
@@ -445,12 +485,12 @@ export default {
 
       const [filmsRes, watchesRes, listsRes, settingsRow] = await Promise.all([
         env.DB.prepare(
-          'SELECT id, tmdb_id, title, year, director, runtime, poster_path, backdrop_path, tagline, genres_json, language, actors_json, franchise, devotional, spine_color, spine_ink, status, favorite, list_ids_json, synopsis, created_at, updated_at, sync_seq FROM films WHERE user_id = ? AND deleted_at IS NULL',
+          'SELECT id, tmdb_id, media_type, season_number, season_name, episode_count, episode_runtime, title, year, director, runtime, poster_path, backdrop_path, tagline, genres_json, language, actors_json, franchise, devotional, spine_color, spine_ink, status, favorite, list_ids_json, synopsis, created_at, updated_at, sync_seq FROM films WHERE user_id = ? AND deleted_at IS NULL',
         )
           .bind(targetUser.id)
           .all(),
         env.DB.prepare(
-          'SELECT id, film_id, watched_at, rating, format, watched_with, rewatch, created_at, updated_at, sync_seq FROM watches WHERE user_id = ? AND deleted_at IS NULL',
+          'SELECT id, film_id, watched_at, rating, format, watched_with, rewatch, season_number, season_label, episodes_watched, episode_range, created_at, updated_at, sync_seq FROM watches WHERE user_id = ? AND deleted_at IS NULL',
         )
           .bind(targetUser.id)
           .all(),
@@ -541,10 +581,15 @@ export default {
           if (entry.entityType === 'film') {
             statements.push(
               env.DB.prepare(
-                `INSERT INTO films (user_id, id, tmdb_id, title, year, director, runtime, poster_path, backdrop_path, tagline, genres_json, language, actors_json, franchise, devotional, spine_color, spine_ink, status, favorite, list_ids_json, synopsis, created_at, updated_at, deleted_at, sync_seq)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                `INSERT INTO films (user_id, id, tmdb_id, media_type, season_number, season_name, episode_count, episode_runtime, title, year, director, runtime, poster_path, backdrop_path, tagline, genres_json, language, actors_json, franchise, devotional, spine_color, spine_ink, status, favorite, list_ids_json, synopsis, created_at, updated_at, deleted_at, sync_seq)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                  ON CONFLICT(user_id, id) DO UPDATE SET
                    tmdb_id = excluded.tmdb_id,
+                   media_type = excluded.media_type,
+                   season_number = excluded.season_number,
+                   season_name = excluded.season_name,
+                   episode_count = excluded.episode_count,
+                   episode_runtime = excluded.episode_runtime,
                    title = excluded.title,
                    year = excluded.year,
                    director = excluded.director,
@@ -570,6 +615,11 @@ export default {
                 claims.uid,
                 String(p.id ?? entry.entityId),
                 typeof p.tmdbId === 'number' ? p.tmdbId : null,
+                p.mediaType === 'tv' || p.mediaType === 'anime' ? p.mediaType : 'movie',
+                typeof p.seasonNumber === 'number' ? p.seasonNumber : null,
+                typeof p.seasonName === 'string' ? p.seasonName : null,
+                typeof p.episodeCount === 'number' ? p.episodeCount : null,
+                typeof p.episodeRuntime === 'number' ? p.episodeRuntime : null,
                 String(p.title ?? 'Untitled'),
                 typeof p.year === 'number' ? p.year : null,
                 typeof p.director === 'string' ? p.director : null,
@@ -597,8 +647,8 @@ export default {
           } else if (entry.entityType === 'watch') {
             statements.push(
               env.DB.prepare(
-                `INSERT INTO watches (user_id, id, film_id, watched_at, rating, format, watched_with, private_note, rewatch, created_at, updated_at, deleted_at, sync_seq)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                `INSERT INTO watches (user_id, id, film_id, watched_at, rating, format, watched_with, private_note, rewatch, season_number, season_label, episodes_watched, episode_range, created_at, updated_at, deleted_at, sync_seq)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                  ON CONFLICT(user_id, id) DO UPDATE SET
                    film_id = excluded.film_id,
                    watched_at = excluded.watched_at,
@@ -607,6 +657,10 @@ export default {
                    watched_with = excluded.watched_with,
                    private_note = excluded.private_note,
                    rewatch = excluded.rewatch,
+                   season_number = excluded.season_number,
+                   season_label = excluded.season_label,
+                   episodes_watched = excluded.episodes_watched,
+                   episode_range = excluded.episode_range,
                    updated_at = excluded.updated_at,
                    deleted_at = excluded.deleted_at,
                    sync_seq = excluded.sync_seq`,
@@ -620,6 +674,10 @@ export default {
                 typeof p.watchedWith === 'string' ? p.watchedWith : null,
                 typeof p.privateNote === 'string' ? p.privateNote : null,
                 p.rewatch ? 1 : 0,
+                typeof p.seasonNumber === 'number' ? p.seasonNumber : null,
+                typeof p.seasonLabel === 'string' ? p.seasonLabel : null,
+                typeof p.episodesWatched === 'number' ? p.episodesWatched : null,
+                typeof p.episodeRange === 'string' ? p.episodeRange : null,
                 String(p.createdAt ?? new Date().toISOString()),
                 String(p.updatedAt ?? new Date().toISOString()),
                 typeof p.deletedAt === 'string' ? p.deletedAt : null,
@@ -735,6 +793,7 @@ export default {
       const keywords = (d.keywords?.keywords ?? [])
         .map((k) => k.name)
         .filter((k): k is string => Boolean(k));
+      const genres = (d.genres ?? []).map((g) => g.name).filter((g): g is string => Boolean(g));
       const companies = (d.production_companies ?? [])
         .map((c) => c.name ?? '')
         .join(' ')
@@ -751,10 +810,17 @@ export default {
       } else if (/\bthe matrix\b/.test(combinedText)) {
         franchise = 'The Matrix Trilogy';
       }
-      const devotional = /\b(devotional|bhakti|pilgrimage|spiritual awakening|mythology|saint|gospel|messiah|krishna|rama|ramayana|shiva|hanuman|venkateswara|annamayya|kannappa|ramadasu|shirdi sai|om namo|karthikeya|kantara)\b/.test(combinedText);
+      const devotional = /\b(annamayya|bhakta kannappa|kannappa|sri ramadasu|ramadasu|shirdi sai|om namo|venkateswara mahatyam|sarvam shakthi mayam|maha shakti peethas|karthikeya|kantara|ramayana|mahabharata|devotional|bhakti|hindu mythology)\b/i.test(
+        `${d.title ?? ''} ${keywords.join(' ')}`,
+      );
+      const isAnime =
+        genres.includes('Animation') &&
+        ((d.original_language ?? '').toLowerCase() === 'ja' ||
+          keywords.some((k) => /\banime\b/i.test(k)));
       return jsonResponse(
         {
           tmdbId: d.id ?? Number(id),
+          mediaType: isAnime ? 'anime' : 'movie',
           title: d.title,
           year: d.release_date && d.release_date.length >= 4 ? Number(d.release_date.slice(0, 4)) : undefined,
           director,
@@ -764,10 +830,186 @@ export default {
           franchise,
           devotional,
           keywords,
-          genres: (d.genres ?? []).map((g) => g.name).filter((g): g is string => Boolean(g)),
+          genres,
           synopsis: d.overview || undefined,
           posterPath: d.poster_path || undefined,
           backdropPath: d.backdrop_path || undefined,
+        },
+        200,
+        { 'Cache-Control': 'public, max-age=86400' },
+      );
+    }
+
+    if (pathname === '/api/tmdb/tv' && request.method === 'GET') {
+      if (!env.TMDB_TOKEN) {
+        return jsonResponse({ error: 'TMDB_TOKEN is not configured.' }, 503);
+      }
+      const id = url.searchParams.get('id') ?? '';
+      if (!/^\d+$/.test(id)) {
+        return jsonResponse({ error: 'Invalid TMDB TV ID.' }, 400);
+      }
+      const tmdbRes = await fetch(
+        `https://api.themoviedb.org/3/tv/${id}?append_to_response=credits,keywords`,
+        {
+          headers: {
+            Authorization: `Bearer ${env.TMDB_TOKEN}`,
+            Accept: 'application/json',
+          },
+        },
+      );
+      if (!tmdbRes.ok) {
+        return jsonResponse({ error: 'TMDB TV details lookup failed.' }, tmdbRes.status);
+      }
+      const d = (await tmdbRes.json()) as {
+        id?: number;
+        name?: string;
+        first_air_date?: string;
+        original_language?: string;
+        origin_country?: string[];
+        episode_run_time?: number[];
+        last_episode_to_air?: { runtime?: number } | null;
+        next_episode_to_air?: { runtime?: number } | null;
+        number_of_episodes?: number;
+        number_of_seasons?: number;
+        overview?: string;
+        poster_path?: string;
+        backdrop_path?: string;
+        genres?: Array<{ name?: string }>;
+        production_companies?: Array<{ name?: string }>;
+        keywords?: { results?: Array<{ name?: string }> };
+        created_by?: Array<{ name?: string }>;
+        credits?: {
+          crew?: Array<{ job?: string; name?: string }>;
+          cast?: Array<{ name?: string }>;
+        };
+        seasons?: Array<{
+          season_number?: number;
+          name?: string;
+          episode_count?: number;
+          air_date?: string;
+          poster_path?: string;
+        }>;
+      };
+      const director =
+        d.created_by?.[0]?.name ??
+        (d.credits?.crew ?? []).find((c) => c.job === 'Director' || c.job === 'Executive Producer')?.name;
+      const actors = (d.credits?.cast ?? [])
+        .slice(0, 4)
+        .map((c) => c.name)
+        .filter((n): n is string => Boolean(n));
+      const keywords = (d.keywords?.results ?? [])
+        .map((k) => k.name)
+        .filter((k): k is string => Boolean(k));
+      const genres = (d.genres ?? []).map((g) => g.name).filter((g): g is string => Boolean(g));
+      const companies = (d.production_companies ?? [])
+        .map((c) => c.name ?? '')
+        .join(' ')
+        .toLowerCase();
+      const combinedText = `${d.name ?? ''} ${d.overview ?? ''} ${keywords.join(' ')} ${companies}`.toLowerCase();
+      const isAnime =
+        genres.includes('Animation') &&
+        ((d.original_language ?? '').toLowerCase() === 'ja' ||
+          (d.origin_country ?? []).includes('JP') ||
+          keywords.some((k) => /\banime\b|\bshounen\b|\bseinen\b|\bisekai\b/i.test(k)));
+      const rawEpRun =
+        (d.episode_run_time ?? []).find((n) => typeof n === 'number' && n > 0) ??
+        d.last_episode_to_air?.runtime ??
+        d.next_episode_to_air?.runtime ??
+        (isAnime ? 24 : 45);
+      const episodeCount = d.number_of_episodes || undefined;
+      const totalSeasons = d.number_of_seasons || undefined;
+      const seasons = (d.seasons ?? [])
+        .filter((s) => typeof s.season_number === 'number' && s.season_number > 0)
+        .map((s) => ({
+          seasonNumber: s.season_number!,
+          name: s.name ?? `Season ${s.season_number}`,
+          episodeCount: s.episode_count ?? undefined,
+          airDate: s.air_date ?? undefined,
+          posterPath: s.poster_path ?? undefined,
+        }));
+      let franchise: string | undefined;
+      if (/\bmarvel\b/.test(combinedText)) franchise = 'MCU';
+      else if (/\bdc studios\b|\bdc comics\b|\bthe penguin\b|\bpeacemaker\b/.test(combinedText)) franchise = 'DC';
+      const devotional = /\b(annamayya|bhakta kannappa|kannappa|sri ramadasu|ramadasu|shirdi sai|om namo|sarvam shakthi mayam|maha shakti peethas|karthikeya|ramayana|mahabharata|devotional|bhakti|hindu mythology)\b/i.test(
+        `${d.name ?? ''} ${keywords.join(' ')} ${d.overview ?? ''}`,
+      );
+
+      return jsonResponse(
+        {
+          tmdbId: d.id ?? Number(id),
+          mediaType: isAnime ? 'anime' : 'tv',
+          title: d.name,
+          year: d.first_air_date && d.first_air_date.length >= 4 ? Number(d.first_air_date.slice(0, 4)) : undefined,
+          director,
+          episodeRuntime: rawEpRun,
+          episodeCount,
+          totalSeasons,
+          runtime: episodeCount && rawEpRun ? episodeCount * rawEpRun : rawEpRun,
+          language: mapTmdbLanguage(d.original_language),
+          actors,
+          franchise,
+          devotional,
+          keywords,
+          genres,
+          seasons,
+          synopsis: d.overview || undefined,
+          posterPath: d.poster_path || undefined,
+          backdropPath: d.backdrop_path || undefined,
+        },
+        200,
+        { 'Cache-Control': 'public, max-age=86400' },
+      );
+    }
+
+    if (pathname === '/api/tmdb/tv/season' && request.method === 'GET') {
+      if (!env.TMDB_TOKEN) {
+        return jsonResponse({ error: 'TMDB_TOKEN is not configured.' }, 503);
+      }
+      const id = url.searchParams.get('id') ?? '';
+      const season = url.searchParams.get('season') ?? '';
+      if (!/^\d+$/.test(id) || !/^\d+$/.test(season)) {
+        return jsonResponse({ error: 'Invalid TMDB TV ID or season number.' }, 400);
+      }
+      const tmdbRes = await fetch(`https://api.themoviedb.org/3/tv/${id}/season/${season}`, {
+        headers: {
+          Authorization: `Bearer ${env.TMDB_TOKEN}`,
+          Accept: 'application/json',
+        },
+      });
+      if (!tmdbRes.ok) {
+        return jsonResponse({ error: 'TMDB season lookup failed.' }, tmdbRes.status);
+      }
+      const d = (await tmdbRes.json()) as {
+        name?: string;
+        air_date?: string;
+        overview?: string;
+        poster_path?: string;
+        season_number?: number;
+        episodes?: Array<{ runtime?: number | null }>;
+      };
+      const episodes = d.episodes ?? [];
+      const runtimes = episodes
+        .map((ep) => ep.runtime)
+        .filter((r): r is number => typeof r === 'number' && r > 0);
+      const episodeRuntime =
+        runtimes.length > 0
+          ? Math.round(runtimes.reduce((a, b) => a + b, 0) / runtimes.length)
+          : undefined;
+      const episodeCount = episodes.length > 0 ? episodes.length : undefined;
+      const runtime =
+        runtimes.length > 0
+          ? episodes.reduce((sum, ep) => sum + (ep.runtime && ep.runtime > 0 ? ep.runtime : episodeRuntime ?? 0), 0)
+          : undefined;
+      return jsonResponse(
+        {
+          seasonNumber: d.season_number ?? Number(season),
+          seasonName: d.name || `Season ${season}`,
+          year: d.air_date && d.air_date.length >= 4 ? Number(d.air_date.slice(0, 4)) : undefined,
+          posterPath: d.poster_path || undefined,
+          episodeCount,
+          episodeRuntime,
+          runtime,
+          synopsis: d.overview || undefined,
         },
         200,
         { 'Cache-Control': 'public, max-age=86400' },
@@ -779,10 +1021,9 @@ export default {
         return jsonResponse({ error: 'TMDB_TOKEN is not configured.' }, 503);
       }
       const query = url.searchParams.get('query') ?? '';
-      const year = url.searchParams.get('year') ?? '';
-      const tmdbUrl = new URL('https://api.themoviedb.org/3/search/movie');
+      const tmdbUrl = new URL('https://api.themoviedb.org/3/search/multi');
       tmdbUrl.searchParams.set('query', query);
-      if (year) tmdbUrl.searchParams.set('year', year);
+      tmdbUrl.searchParams.set('include_adult', 'false');
 
       const tmdbRes = await fetch(tmdbUrl.toString(), {
         headers: {

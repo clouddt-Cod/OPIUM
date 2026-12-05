@@ -71,6 +71,7 @@ export function IndexOverlay({ onClose, onSelectFilm }: IndexOverlayProps) {
 
   const activeFilterCount = [
     filters.collection !== 'all',
+    filters.mediaType !== 'all',
     filters.decade !== 'all',
     filters.genre !== 'all',
     filters.language !== 'all',
@@ -184,18 +185,19 @@ export function IndexOverlay({ onClose, onSelectFilm }: IndexOverlayProps) {
           </div>
         </div>
 
-        {/* Collapsible Catalogue Control Panel (hidden by default so gallery stays calm) */}
+        {/* Calm Atelier Controls Drawer (hidden by default so gallery stays serene) */}
         {controlsOpen ? (
           <section
             aria-label="Catalogue Control Panel"
-            className="font-ui space-y-5 rounded-2xl border border-emerald/18 bg-[#F4DFBA]/55 p-5 text-sm shadow-sm"
+            className="font-ui space-y-5 rounded-[6px] border border-emerald/15 bg-[#F4DFBA]/45 p-5 text-sm"
           >
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-emerald/12 pb-3">
-              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ash">
-                Catalogue Control Panel
-              </p>
+            {/* Top utility header: Salon Audio + Reset */}
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-emerald/12 pb-3.5">
               <div className="flex flex-wrap items-center gap-3">
-                <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald/25 bg-[#FDF7EC]/75 px-2.5 py-1 text-xs">
+                <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-ash">
+                  Atelier Controls
+                </span>
+                <div className="inline-flex max-w-full flex-wrap items-center gap-1 rounded-2xl border border-emerald/20 bg-[#FDF7EC]/75 px-2.5 py-1 text-xs sm:rounded-full">
                   <Music2 className="h-3.5 w-3.5 text-emerald" aria-hidden="true" />
                   <button
                     type="button"
@@ -203,7 +205,7 @@ export function IndexOverlay({ onClose, onSelectFilm }: IndexOverlayProps) {
                     onClick={() => void sensory.prevTrack()}
                     className="rounded-full p-1 text-ash hover:text-ivory"
                   >
-                    <SkipBack className="h-3.5 w-3.5" aria-hidden="true" />
+                    <SkipBack className="h-3 w-3" aria-hidden="true" />
                   </button>
                   <button
                     type="button"
@@ -223,9 +225,9 @@ export function IndexOverlay({ onClose, onSelectFilm }: IndexOverlayProps) {
                     onClick={() => void sensory.nextTrack()}
                     className="rounded-full p-1 text-ash hover:text-ivory"
                   >
-                    <SkipForward className="h-3.5 w-3.5" aria-hidden="true" />
+                    <SkipForward className="h-3 w-3" aria-hidden="true" />
                   </button>
-                  <span className="mx-1 h-3.5 w-px bg-emerald/20" aria-hidden="true" />
+                  <span className="mx-1 h-3 w-px bg-emerald/20" aria-hidden="true" />
                   {AUDIO_LEVEL_PRESETS.map((preset) => {
                     const isPresetActive = Math.abs(audioState.masterVolume - preset.volume) < 0.05;
                     return (
@@ -244,34 +246,59 @@ export function IndexOverlay({ onClose, onSelectFilm }: IndexOverlayProps) {
                     );
                   })}
                 </div>
-
-                {hasActiveAttributeFilter(filters) ||
-                filters.sortBy !== 'watchedAt' ||
-                filters.sortDir !== 'desc' ? (
-                  <button
-                    type="button"
-                    onClick={() => setFilters(getDefaultFilterState())}
-                    className="inline-flex items-center gap-1 text-xs font-medium text-emerald underline underline-offset-4"
-                  >
-                    <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                    Reset all
-                  </button>
-                ) : null}
               </div>
+
+              {hasActiveAttributeFilter(filters) ||
+              filters.sortBy !== 'watchedAt' ||
+              filters.sortDir !== 'desc' ? (
+                <button
+                  type="button"
+                  onClick={() => setFilters(getDefaultFilterState())}
+                  className="inline-flex items-center gap-1 text-xs font-medium text-emerald underline underline-offset-4"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                  Reset all
+                </button>
+              ) : null}
             </div>
 
-            {/* Row 1: Sorted Order + Genre + Decade + Actor + Devotional */}
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+            {/* Clean single architectural grid of bare editorial selectors */}
+            <div className="grid gap-x-5 gap-y-4 sm:grid-cols-3 lg:grid-cols-6">
               <div className="space-y-1">
-                <label htmlFor="idx-sort" className="block text-[11px] uppercase tracking-[0.12em] text-ash">
+                <label htmlFor="idx-type" className="font-mono block text-[10px] uppercase tracking-[0.14em] text-ash">
+                  Format
+                </label>
+                <select
+                  id="idx-type"
+                  value={filters.mediaType}
+                  onChange={(e) => setFilters({ ...filters, mediaType: e.target.value as FilterState['mediaType'] })}
+                  className="min-h-[36px] w-full border-b border-emerald/20 bg-transparent text-ivory focus:outline-none"
+                >
+                  <option value="all" className="bg-cream text-ivory">
+                    All formats
+                  </option>
+                  <option value="movie" className="bg-cream text-ivory">
+                    Films
+                  </option>
+                  <option value="tv" className="bg-cream text-ivory">
+                    TV Series
+                  </option>
+                  <option value="anime" className="bg-cream text-ivory">
+                    Anime
+                  </option>
+                </select>
+              </div>
+
+              <div className="space-y-1">
+                <label htmlFor="idx-sort" className="font-mono block text-[10px] uppercase tracking-[0.14em] text-ash">
                   Sorted order
                 </label>
-                <div className="flex items-center gap-2 border-b border-emerald/20 pb-1">
+                <div className="flex items-center gap-1 border-b border-emerald/20">
                   <select
                     id="idx-sort"
                     value={filters.sortBy}
                     onChange={(e) => setFilters({ ...filters, sortBy: e.target.value as SortField })}
-                    className="min-h-[36px] flex-1 bg-transparent text-ivory focus:outline-none"
+                    className="min-h-[36px] min-w-0 flex-1 bg-transparent text-ivory focus:outline-none"
                   >
                     {SORT_LABELS.map((opt) => (
                       <option key={opt.id} value={opt.id} className="bg-cream text-ivory">
@@ -285,44 +312,89 @@ export function IndexOverlay({ onClose, onSelectFilm }: IndexOverlayProps) {
                       setFilters({ ...filters, sortDir: filters.sortDir === 'asc' ? 'desc' : 'asc' })
                     }
                     title={`Order: ${filters.sortDir === 'asc' ? 'Ascending' : 'Descending'}`}
-                    className="inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium text-emerald hover:bg-emerald/10"
+                    className="inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-1 text-[11px] font-medium text-emerald hover:bg-emerald/10"
                   >
-                    <ArrowDownUp className="h-3.5 w-3.5" aria-hidden="true" />
+                    <ArrowDownUp className="h-3 w-3" aria-hidden="true" />
                     {filters.sortDir === 'asc' ? 'Asc' : 'Desc'}
                   </button>
                 </div>
               </div>
 
               <div className="space-y-1">
-                <label htmlFor="idx-genre" className="block text-[11px] uppercase tracking-[0.12em] text-ash">
-                  Genre
+                <label htmlFor="idx-tone" className="font-mono block text-[10px] uppercase tracking-[0.14em] text-ash">
+                  Tone
                 </label>
                 <select
-                  id="idx-genre"
-                  value={filters.genre}
-                  onChange={(e) => setFilters({ ...filters, genre: e.target.value })}
-                  className="min-h-[38px] w-full border-b border-emerald/20 bg-transparent text-ivory focus:outline-none"
+                  id="idx-tone"
+                  value={filters.devotional}
+                  onChange={(e) =>
+                    setFilters({ ...filters, devotional: e.target.value as FilterState['devotional'] })
+                  }
+                  className="min-h-[36px] w-full border-b border-emerald/20 bg-transparent text-ivory focus:outline-none"
                 >
                   <option value="all" className="bg-cream text-ivory">
-                    All genres
+                    All tones
                   </option>
-                  {genres.map((g) => (
-                    <option key={g} value={g} className="bg-cream text-ivory">
-                      {g}
+                  <option value="devotional" className="bg-cream text-ivory">
+                    Devotional
+                  </option>
+                  <option value="non-devotional" className="bg-cream text-ivory">
+                    Non-devotional
+                  </option>
+                </select>
+              </div>
+
+              <div className="space-y-1">
+                <label htmlFor="idx-language" className="font-mono block text-[10px] uppercase tracking-[0.14em] text-ash">
+                  Language
+                </label>
+                <select
+                  id="idx-language"
+                  value={filters.language}
+                  onChange={(e) => setFilters({ ...filters, language: e.target.value })}
+                  className="min-h-[36px] w-full border-b border-emerald/20 bg-transparent text-ivory focus:outline-none"
+                >
+                  <option value="all" className="bg-cream text-ivory">
+                    All ({allEntries.length})
+                  </option>
+                  {languages.map((lang) => (
+                    <option key={lang.label} value={lang.label} className="bg-cream text-ivory">
+                      {lang.label} ({lang.count})
                     </option>
                   ))}
                 </select>
               </div>
 
               <div className="space-y-1">
-                <label htmlFor="idx-actor" className="block text-[11px] uppercase tracking-[0.12em] text-ash">
+                <label htmlFor="idx-universe" className="font-mono block text-[10px] uppercase tracking-[0.14em] text-ash">
+                  Universe / Trilogy
+                </label>
+                <select
+                  id="idx-universe"
+                  value={filters.franchise}
+                  onChange={(e) => setFilters({ ...filters, franchise: e.target.value })}
+                  className="min-h-[36px] w-full border-b border-emerald/20 bg-transparent text-ivory focus:outline-none"
+                >
+                  <option value="all" className="bg-cream text-ivory">
+                    All universes
+                  </option>
+                  {franchises.map((uni) => (
+                    <option key={uni} value={uni} className="bg-cream text-ivory">
+                      {uni}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="space-y-1">
+                <label htmlFor="idx-actor" className="font-mono block text-[10px] uppercase tracking-[0.14em] text-ash">
                   Major actor
                 </label>
                 <select
                   id="idx-actor"
                   value={filters.actor}
                   onChange={(e) => setFilters({ ...filters, actor: e.target.value })}
-                  className="min-h-[38px] w-full border-b border-emerald/20 bg-transparent text-ivory focus:outline-none"
+                  className="min-h-[36px] w-full border-b border-emerald/20 bg-transparent text-ivory focus:outline-none"
                 >
                   <option value="all" className="bg-cream text-ivory">
                     All actors
@@ -336,14 +408,35 @@ export function IndexOverlay({ onClose, onSelectFilm }: IndexOverlayProps) {
               </div>
 
               <div className="space-y-1">
-                <label htmlFor="idx-decade" className="block text-[11px] uppercase tracking-[0.12em] text-ash">
+                <label htmlFor="idx-genre" className="font-mono block text-[10px] uppercase tracking-[0.14em] text-ash">
+                  Genre
+                </label>
+                <select
+                  id="idx-genre"
+                  value={filters.genre}
+                  onChange={(e) => setFilters({ ...filters, genre: e.target.value })}
+                  className="min-h-[36px] w-full border-b border-emerald/20 bg-transparent text-ivory focus:outline-none"
+                >
+                  <option value="all" className="bg-cream text-ivory">
+                    All genres
+                  </option>
+                  {genres.map((g) => (
+                    <option key={g} value={g} className="bg-cream text-ivory">
+                      {g}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="space-y-1">
+                <label htmlFor="idx-decade" className="font-mono block text-[10px] uppercase tracking-[0.14em] text-ash">
                   Decade
                 </label>
                 <select
                   id="idx-decade"
                   value={filters.decade}
                   onChange={(e) => setFilters({ ...filters, decade: e.target.value })}
-                  className="min-h-[38px] w-full border-b border-emerald/20 bg-transparent text-ivory focus:outline-none"
+                  className="min-h-[36px] w-full border-b border-emerald/20 bg-transparent text-ivory focus:outline-none"
                 >
                   <option value="all" className="bg-cream text-ivory">
                     All decades
@@ -355,102 +448,6 @@ export function IndexOverlay({ onClose, onSelectFilm }: IndexOverlayProps) {
                   ))}
                 </select>
               </div>
-
-              <div className="space-y-1">
-                <span className="block text-[11px] uppercase tracking-[0.12em] text-ash">
-                  Devotional tone
-                </span>
-                <div className="flex flex-wrap gap-1.5 pt-1">
-                  {(
-                    [
-                      { id: 'all', label: 'All' },
-                      { id: 'devotional', label: 'Devotional' },
-                      { id: 'non-devotional', label: 'Non-devotional' },
-                    ] as const
-                  ).map((opt) => (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      onClick={() => setFilters({ ...filters, devotional: opt.id })}
-                      className={`rounded-full border px-2.5 py-1 text-xs transition ${
-                        filters.devotional === opt.id
-                          ? 'border-emerald bg-emerald text-[#FDF7EC]'
-                          : 'border-emerald/25 text-ash hover:text-ivory'
-                      }`}
-                    >
-                      {opt.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            {/* Row 2: Languages + Film Count */}
-            <div className="space-y-2 border-t border-emerald/12 pt-3">
-              <span className="block text-[11px] uppercase tracking-[0.12em] text-ash">
-                Language &amp; film counts
-              </span>
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={() => setFilters({ ...filters, language: 'all' })}
-                  className={`rounded-full border px-3 py-1 text-xs tabular-nums transition ${
-                    filters.language === 'all'
-                      ? 'border-emerald bg-emerald text-[#FDF7EC]'
-                      : 'border-emerald/20 text-ash hover:text-ivory'
-                  }`}
-                >
-                  All ({allEntries.length})
-                </button>
-                {languages.map((lang) => (
-                  <button
-                    key={lang.label}
-                    type="button"
-                    onClick={() => setFilters({ ...filters, language: lang.label })}
-                    className={`rounded-full border px-3 py-1 text-xs tabular-nums transition ${
-                      filters.language === lang.label
-                        ? 'border-emerald bg-emerald text-[#FDF7EC]'
-                        : 'border-emerald/20 text-ash hover:text-ivory'
-                    }`}
-                  >
-                    {lang.label} ({lang.count})
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Row 3: Universe / Trilogies (MCU, DC, Matrix Trilogy, Dark Knight Trilogy, series) */}
-            <div className="space-y-2 border-t border-emerald/12 pt-3">
-              <span className="block text-[11px] uppercase tracking-[0.12em] text-ash">
-                Universes &amp; trilogies
-              </span>
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={() => setFilters({ ...filters, franchise: 'all' })}
-                  className={`rounded-full border px-3 py-1 text-xs transition ${
-                    filters.franchise === 'all'
-                      ? 'border-emerald bg-emerald text-[#FDF7EC]'
-                      : 'border-emerald/20 text-ash hover:text-ivory'
-                  }`}
-                >
-                  All universes
-                </button>
-                {franchises.map((uni) => (
-                  <button
-                    key={uni}
-                    type="button"
-                    onClick={() => setFilters({ ...filters, franchise: uni })}
-                    className={`rounded-full border px-3 py-1 text-xs transition ${
-                      filters.franchise === uni
-                        ? 'border-emerald bg-emerald text-[#FDF7EC]'
-                        : 'border-emerald/20 text-ash hover:text-ivory'
-                    }`}
-                  >
-                    {uni}
-                  </button>
-                ))}
-              </div>
             </div>
           </section>
         ) : null}
@@ -461,7 +458,7 @@ export function IndexOverlay({ onClose, onSelectFilm }: IndexOverlayProps) {
         ) : (
           <div className="grid grid-cols-2 gap-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
             {visibleEntries.map((entry) => {
-              const { film, rating, watchCount } = entry;
+              const { film, rating, watchCount, catalogNumber } = entry;
               const posterSrc = resolvePosterImageSrc(film, 'w342');
               return (
                 <button
@@ -471,29 +468,50 @@ export function IndexOverlay({ onClose, onSelectFilm }: IndexOverlayProps) {
                     sensory.hapticStep();
                     onSelectFilm(film.id);
                   }}
-                  className="group flex flex-col text-left focus-visible:outline-2"
+                  className="group relative flex flex-col text-left focus-visible:outline-2"
                 >
-                  <div
-                    className="relative w-full overflow-hidden rounded-[3px] bg-floor transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-1.5"
-                    style={{ aspectRatio: '2 / 3' }}
-                  >
-                    {posterSrc ? (
-                      <img
-                        src={posterSrc}
-                        alt={`${film.title} poster`}
-                        width={272}
-                        height={408}
-                        loading="lazy"
-                        className="h-full w-full object-cover"
+                  <div className="relative w-full" style={{ aspectRatio: '2 / 3' }}>
+                    {/* Subtle optical disc peek behind the sleeve on hover */}
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute top-1/2 right-1 aspect-square w-[76%] -translate-y-1/2 rounded-full border border-[#F8E7C9]/35 opacity-0 shadow-md transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-2.5 group-hover:rotate-12 group-hover:opacity-90"
+                      style={{
+                        background:
+                          'conic-gradient(from 40deg, #052e23 0deg, #064e3b 60deg, #e8cfa4 130deg, #07281e 210deg, #f8e7c9 280deg, #052e23 360deg)',
+                      }}
+                    />
+
+                    <div className="relative h-full w-full overflow-hidden rounded-r-[4px] rounded-l-[2px] bg-[#064E3B] shadow-[0_14px_26px_rgba(3,46,35,0.18)] transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-1.5 group-hover:shadow-[0_22px_38px_rgba(3,46,35,0.28)]">
+                      {posterSrc ? (
+                        <img
+                          src={posterSrc}
+                          alt={`${film.title} poster`}
+                          width={272}
+                          height={408}
+                          loading="lazy"
+                          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                        />
+                      ) : null}
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-y-0 left-0 w-[10px] bg-gradient-to-r from-[#032E23]/48 via-[#F8E7C9]/14 to-transparent"
                       />
-                    ) : null}
+                    </div>
                   </div>
                   <div className="mt-2.5 space-y-1">
-                    <span className="block break-words text-base leading-snug text-ivory group-hover:text-tungsten sm:text-lg">
+                    <span className="font-mono block text-[9px] uppercase tracking-[0.16em] text-tungsten tabular-nums">
+                      NO. {String(catalogNumber).padStart(3, '0')}
+                      {(film.mediaType ?? 'movie') === 'anime'
+                        ? ' · ANIME'
+                        : film.mediaType === 'tv'
+                          ? ' · SERIES'
+                          : ' · FILM'}
+                    </span>
+                    <span className="block break-words text-base leading-snug text-ivory transition group-hover:italic group-hover:text-emerald sm:text-lg">
                       {film.title}
                     </span>
                     <div className="font-ui flex flex-wrap items-center justify-between gap-2 text-xs text-ash">
-                      <span className="truncate">
+                      <span className="min-w-0 flex-1 truncate">
                         {[
                           film.director,
                           film.year ? String(film.year) : null,

@@ -1,8 +1,25 @@
 import { buildEditorialPosterDataUrl, SEED_FILM_SPECS } from '@/data/mockFilms';
 import type { LibraryStore } from '@/data/libraryStore';
+import type { MediaType } from '@/data/types';
+
+export interface TvSeasonSummary {
+  seasonNumber: number;
+  name: string;
+  episodeCount?: number;
+  airDate?: string;
+  posterPath?: string;
+}
 
 export interface TmdbCandidate {
   tmdbId: number;
+  mediaType?: MediaType;
+  originCountry?: string[];
+  seasonNumber?: number;
+  seasonName?: string;
+  episodeCount?: number;
+  episodeRuntime?: number;
+  totalSeasons?: number;
+  seasons?: TvSeasonSummary[];
   title: string;
   year?: number;
   director?: string;
@@ -24,6 +41,8 @@ export interface TmdbCandidate {
 export interface MetadataPort {
   searchTitle(title: string, year?: number): Promise<TmdbCandidate[]>;
   fetchMovieDetails?(tmdbId: number): Promise<Partial<TmdbCandidate> | null>;
+  fetchTvDetails?(tmdbId: number): Promise<Partial<TmdbCandidate> | null>;
+  fetchTvSeasonDetails?(tmdbId: number, seasonNumber: number): Promise<Partial<TmdbCandidate> | null>;
 }
 
 const MCU_PATTERN =
@@ -32,8 +51,8 @@ const DARK_KNIGHT_PATTERN = /\b(batman begins|the dark knight|the dark knight ri
 const DC_PATTERN =
   /\b(dc extended universe|dceu|dc studios|dc comics|justice league|man of steel|aquaman|wonder woman|shazam|black adam|the flash|the batman|suicide squad)\b/i;
 const MATRIX_PATTERN = /\b(the matrix|the matrix reloaded|the matrix revolutions|the matrix resurrections)\b/i;
-const DEVOTIONAL_PATTERN =
-  /\b(devotional|bhakti|pilgrimage|spiritual|mythology|saint|gospel|messiah|miracle|krishna|rama|ramayana|mahabharata|shiva|hanuman|venkateswara|annamayya|kannappa|ramadasu|shirdi sai|om namo|karthikeya|kantara)\b/i;
+const DEVOTIONAL_TITLE_OR_KEYWORD_PATTERN =
+  /\b(devotional|bhakti|annamayya|bhakta kannappa|kannappa|sri ramadasu|ramadasu|shirdi sai|om namo|venkateswara mahatyam|sarvam shakthi mayam|maha shakti peethas|karthikeya|kantara|ramayana|mahabharata|hindu mythology|saint-poet|saint composer)\b/i;
 
 export function autoClassifyFilm(input: {
   title?: string;
@@ -53,6 +72,11 @@ export function autoClassifyFilm(input: {
     .join(' ')
     .trim();
 
+  const titleAndKeywords = [input.title ?? '', ...(input.keywords ?? [])].join(' ');
+  const strictSynopsisMatch = /\b(devotional|bhakti|maha shakti peethas|lord venkateswara|lord rama|hindu mythology|saint-poet)\b/i.test(
+    input.synopsis ?? '',
+  );
+
   let franchise = input.franchise?.trim() || undefined;
   if (MCU_PATTERN.test(combined)) {
     franchise = 'MCU';
@@ -64,7 +88,10 @@ export function autoClassifyFilm(input: {
     franchise = 'The Matrix Trilogy';
   }
 
-  const devotional = Boolean(input.devotional) || DEVOTIONAL_PATTERN.test(combined);
+  const devotional =
+    Boolean(input.devotional) ||
+    DEVOTIONAL_TITLE_OR_KEYWORD_PATTERN.test(titleAndKeywords) ||
+    strictSynopsisMatch;
   return { franchise, devotional };
 }
 
@@ -82,10 +109,12 @@ const SUPPLEMENTAL_CATALOG: TmdbCandidate[] = [
   },
   {
     tmdbId: 129,
+    mediaType: 'anime',
     title: 'Spirited Away',
     year: 2001,
     director: 'Hayao Miyazaki',
     runtime: 125,
+    language: 'Japanese',
     genres: ['Animation', 'Fantasy'],
     synopsis: 'A young girl enters a spirit bathhouse to rescue her parents.',
     spineColor: 'oklch(0.56 0.14 25)',
@@ -93,14 +122,141 @@ const SUPPLEMENTAL_CATALOG: TmdbCandidate[] = [
   },
   {
     tmdbId: 372058,
+    mediaType: 'anime',
     title: 'Your Name.',
     year: 2016,
     director: 'Makoto Shinkai',
     runtime: 106,
+    language: 'Japanese',
     genres: ['Animation', 'Romance'],
     synopsis: 'Two teenagers discover they intermittently swap bodies across Japan.',
     spineColor: 'oklch(0.55 0.14 255)',
     spineInk: 'oklch(0.95 0.01 75)',
+  },
+  {
+    tmdbId: 1429,
+    mediaType: 'anime',
+    title: 'Attack on Titan',
+    year: 2013,
+    director: 'Hajime Isayama',
+    episodeRuntime: 24,
+    episodeCount: 89,
+    totalSeasons: 4,
+    runtime: 2136,
+    language: 'Japanese',
+    genres: ['Animation', 'Action & Adventure', 'Sci-Fi & Fantasy'],
+    seasons: [
+      { seasonNumber: 1, name: 'Season 1', episodeCount: 25 },
+      { seasonNumber: 2, name: 'Season 2', episodeCount: 12 },
+      { seasonNumber: 3, name: 'Season 3', episodeCount: 22 },
+      { seasonNumber: 4, name: 'The Final Season', episodeCount: 30 },
+    ],
+    synopsis: 'Inside concentric walls, humanity defends itself against towering Titans.',
+    spineColor: 'oklch(0.42 0.10 35)',
+    spineInk: 'oklch(0.96 0.01 75)',
+  },
+  {
+    tmdbId: 209867,
+    mediaType: 'anime',
+    title: "Frieren: Beyond Journey's End",
+    year: 2023,
+    director: 'Keiichiro Saito',
+    episodeRuntime: 24,
+    episodeCount: 28,
+    totalSeasons: 1,
+    runtime: 672,
+    language: 'Japanese',
+    genres: ['Animation', 'Drama', 'Action & Adventure'],
+    seasons: [{ seasonNumber: 1, name: 'Season 1', episodeCount: 28 }],
+    synopsis: 'An elven mage journeys north to understand memory, time, and the companions she outlived.',
+    spineColor: 'oklch(0.62 0.09 190)',
+    spineInk: 'oklch(0.16 0.02 60)',
+  },
+  {
+    tmdbId: 76331,
+    mediaType: 'tv',
+    title: 'Succession',
+    year: 2018,
+    director: 'Jesse Armstrong',
+    episodeRuntime: 60,
+    episodeCount: 39,
+    totalSeasons: 4,
+    runtime: 2340,
+    language: 'English',
+    genres: ['Drama'],
+    seasons: [
+      { seasonNumber: 1, name: 'Season 1', episodeCount: 10 },
+      { seasonNumber: 2, name: 'Season 2', episodeCount: 10 },
+      { seasonNumber: 3, name: 'Season 3', episodeCount: 9 },
+      { seasonNumber: 4, name: 'Season 4', episodeCount: 10 },
+    ],
+    synopsis: 'The dysfunctional Roy family spars for control of a global media empire.',
+    spineColor: 'oklch(0.38 0.04 230)',
+    spineInk: 'oklch(0.96 0.01 75)',
+  },
+  {
+    tmdbId: 1396,
+    mediaType: 'tv',
+    title: 'Breaking Bad',
+    year: 2008,
+    director: 'Vince Gilligan',
+    episodeRuntime: 47,
+    episodeCount: 62,
+    totalSeasons: 5,
+    runtime: 2914,
+    language: 'English',
+    genres: ['Drama', 'Crime'],
+    seasons: [
+      { seasonNumber: 1, name: 'Season 1', episodeCount: 7 },
+      { seasonNumber: 2, name: 'Season 2', episodeCount: 13 },
+      { seasonNumber: 3, name: 'Season 3', episodeCount: 13 },
+      { seasonNumber: 4, name: 'Season 4', episodeCount: 13 },
+      { seasonNumber: 5, name: 'Season 5', episodeCount: 16 },
+    ],
+    synopsis: 'A chemistry teacher turns to manufacturing methamphetamine in Albuquerque.',
+    spineColor: 'oklch(0.46 0.12 145)',
+    spineInk: 'oklch(0.96 0.01 75)',
+  },
+  {
+    tmdbId: 95396,
+    mediaType: 'tv',
+    title: 'Severance',
+    year: 2022,
+    director: 'Dan Erickson',
+    episodeRuntime: 52,
+    episodeCount: 19,
+    totalSeasons: 2,
+    runtime: 988,
+    language: 'English',
+    genres: ['Drama', 'Mystery', 'Sci-Fi & Fantasy'],
+    seasons: [
+      { seasonNumber: 1, name: 'Season 1', episodeCount: 9 },
+      { seasonNumber: 2, name: 'Season 2', episodeCount: 10 },
+    ],
+    synopsis: 'Office workers surgically divide work memories from personal life.',
+    spineColor: 'oklch(0.50 0.09 210)',
+    spineInk: 'oklch(0.96 0.01 75)',
+  },
+  {
+    tmdbId: 228318,
+    mediaType: 'tv',
+    title: 'Sarvam Shakthi Mayam',
+    year: 2023,
+    director: 'BVS Ravi',
+    episodeRuntime: 30,
+    episodeCount: 10,
+    totalSeasons: 1,
+    runtime: 300,
+    language: 'Telugu',
+    genres: ['Drama'],
+    devotional: true,
+    posterPath: '/AhTMk8mUaqOjqkcSBdtbCy71dax.jpg',
+    backdropPath: '/kHpQlyjuBEnaMJAiC6mDhCAUvoY.jpg',
+    seasons: [{ seasonNumber: 1, name: 'Season 1', episodeCount: 10 }],
+    synopsis:
+      'The personal journey of an atheist writer and a dysfunctional family as they embark on a pilgrimage to visit all 18 Maha Shakti Peethas.',
+    spineColor: 'oklch(0.52 0.14 42)',
+    spineInk: 'oklch(0.96 0.01 75)',
   },
   {
     tmdbId: 545611,
@@ -148,35 +304,94 @@ const SUPPLEMENTAL_CATALOG: TmdbCandidate[] = [
   },
 ];
 
+function normalizePhoneticText(input: string): string {
+  return input
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/([kgcjtdpbs])h/g, '$1')
+    .replace(/ee/g, 'i')
+    .replace(/oo/g, 'u')
+    .replace(/([a-z])\1+/g, '$1')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 function buildLocalCatalog(): TmdbCandidate[] {
-  const fromSeed: TmdbCandidate[] = SEED_FILM_SPECS.map((spec) => ({
-    tmdbId: spec.tmdbId,
-    title: spec.title,
-    year: spec.year,
-    director: spec.director,
-    runtime: spec.runtime,
-    genres: spec.genres,
-    posterDataUrl: buildEditorialPosterDataUrl({
+  const seen = new Set<string>();
+  const merged: TmdbCandidate[] = [];
+
+  for (const cand of SUPPLEMENTAL_CATALOG) {
+    const key = `${cand.mediaType ?? 'movie'}:${cand.tmdbId}`;
+    if (!seen.has(key)) {
+      seen.add(key);
+      merged.push(cand);
+    }
+  }
+
+  for (const spec of SEED_FILM_SPECS) {
+    const key = `${spec.mediaType ?? 'movie'}:${spec.tmdbId}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    merged.push({
+      tmdbId: spec.tmdbId,
+      mediaType: spec.mediaType,
+      seasonNumber: spec.seasonNumber,
+      seasonName: spec.seasonName,
+      episodeCount: spec.episodeCount,
+      episodeRuntime: spec.episodeRuntime,
+      totalSeasons: spec.totalSeasons,
       title: spec.title,
       year: spec.year,
       director: spec.director,
-      accentHex: spec.accentHex,
-      bgHex: spec.bgHex,
-      motif: spec.motif,
-    }),
-    synopsis: spec.synopsis,
-    spineColor: spec.spineColor,
-    spineInk: spec.spineInk,
-  }));
+      runtime: spec.runtime,
+      genres: spec.genres,
+      language: spec.language,
+      actors: spec.actors,
+      franchise: spec.franchise,
+      devotional: spec.devotional,
+      posterDataUrl: buildEditorialPosterDataUrl({
+        title: spec.title,
+        year: spec.year,
+        director: spec.director,
+        accentHex: spec.accentHex,
+        bgHex: spec.bgHex,
+        motif: spec.motif,
+      }),
+      synopsis: spec.synopsis,
+      spineColor: spec.spineColor,
+      spineInk: spec.spineInk,
+    });
+  }
 
-  return [...fromSeed, ...SUPPLEMENTAL_CATALOG];
+  return merged;
 }
 
 export class MockMetadataAdapter implements MetadataPort {
   private readonly catalog = buildLocalCatalog();
 
+  async fetchMovieDetails(tmdbId: number): Promise<Partial<TmdbCandidate> | null> {
+    const match = this.catalog.find((c) => c.tmdbId === tmdbId && (c.mediaType ?? 'movie') === 'movie');
+    return match ?? null;
+  }
+
+  async fetchTvDetails(tmdbId: number): Promise<Partial<TmdbCandidate> | null> {
+    const match = this.catalog.find((c) => c.tmdbId === tmdbId && (c.mediaType ?? 'movie') !== 'movie');
+    if (!match) return null;
+    const seasons: TvSeasonSummary[] = match.seasons ?? [
+      {
+        seasonNumber: match.seasonNumber ?? 1,
+        name: match.seasonName ?? `Season ${match.seasonNumber ?? 1}`,
+        episodeCount: match.episodeCount,
+        airDate: match.year ? `${match.year}-01-01` : undefined,
+        posterPath: match.posterPath,
+      },
+    ];
+    return { ...match, seasons };
+  }
+
   async searchTitle(title: string, year?: number): Promise<TmdbCandidate[]> {
     const query = title.trim().toLowerCase();
+    const phoneticQuery = normalizePhoneticText(title);
     if (!query) {
       return [];
     }
@@ -184,15 +399,21 @@ export class MockMetadataAdapter implements MetadataPort {
     const scored = this.catalog
       .map((candidate) => {
         const candidateTitle = candidate.title.toLowerCase();
+        const phoneticCand = normalizePhoneticText(candidate.title);
         let score = 0;
-        if (candidateTitle === query) {
+        if (candidateTitle === query || (phoneticQuery && phoneticCand === phoneticQuery)) {
           score += 1;
-        } else if (candidateTitle.includes(query) || query.includes(candidateTitle)) {
-          score += 0.65;
+        } else if (
+          candidateTitle.includes(query) ||
+          query.includes(candidateTitle) ||
+          (phoneticQuery.length >= 4 &&
+            (phoneticCand.includes(phoneticQuery) || phoneticQuery.includes(phoneticCand)))
+        ) {
+          score += 0.68;
         } else {
-          const queryTokens = query.split(/\s+/).filter(Boolean);
-          const hits = queryTokens.filter((tok) => candidateTitle.includes(tok)).length;
-          score += queryTokens.length > 0 ? (hits / queryTokens.length) * 0.55 : 0;
+          const queryTokens = phoneticQuery.split(/\s+/).filter(Boolean);
+          const hits = queryTokens.filter((tok) => phoneticCand.includes(tok)).length;
+          score += queryTokens.length > 0 ? (hits / queryTokens.length) * 0.58 : 0;
         }
 
         if (year && candidate.year === year) {
@@ -203,7 +424,7 @@ export class MockMetadataAdapter implements MetadataPort {
       })
       .filter((item) => item.score >= 0.45)
       .sort((a, b) => b.score - a.score)
-      .slice(0, 4)
+      .slice(0, 5)
       .map((item) => item.candidate);
 
     return scored;
@@ -220,6 +441,33 @@ export class HttpMetadataAdapter implements MetadataPort {
       const res = await fetch(`/api/tmdb/movie?id=${encodeURIComponent(String(tmdbId))}`, {
         credentials: 'include',
       });
+      if (!res.ok) return this.fallback.fetchMovieDetails(tmdbId);
+      return (await res.json()) as Partial<TmdbCandidate>;
+    } catch {
+      return this.fallback.fetchMovieDetails(tmdbId);
+    }
+  }
+
+  async fetchTvDetails(tmdbId: number): Promise<Partial<TmdbCandidate> | null> {
+    if (!tmdbId) return null;
+    try {
+      const res = await fetch(`/api/tmdb/tv?id=${encodeURIComponent(String(tmdbId))}`, {
+        credentials: 'include',
+      });
+      if (!res.ok) return this.fallback.fetchTvDetails(tmdbId);
+      return (await res.json()) as Partial<TmdbCandidate>;
+    } catch {
+      return this.fallback.fetchTvDetails(tmdbId);
+    }
+  }
+
+  async fetchTvSeasonDetails(tmdbId: number, seasonNumber: number): Promise<Partial<TmdbCandidate> | null> {
+    if (!tmdbId || !seasonNumber) return null;
+    try {
+      const res = await fetch(
+        `/api/tmdb/tv/season?id=${encodeURIComponent(String(tmdbId))}&season=${encodeURIComponent(String(seasonNumber))}`,
+        { credentials: 'include' },
+      );
       if (!res.ok) return null;
       return (await res.json()) as Partial<TmdbCandidate>;
     } catch {
@@ -248,10 +496,16 @@ export class HttpMetadataAdapter implements MetadataPort {
         results?: Array<{
           id?: number;
           tmdbId?: number;
+          media_type?: string;
+          mediaType?: MediaType;
           title?: string;
+          name?: string;
           release_date?: string;
+          first_air_date?: string;
           year?: number;
           original_language?: string;
+          origin_country?: string[];
+          genre_ids?: number[];
           poster_path?: string;
           posterPath?: string;
           backdrop_path?: string;
@@ -278,24 +532,76 @@ export class HttpMetadataAdapter implements MetadataPort {
         de: 'German',
         ru: 'Russian',
       };
-      const rawResults = body.results ?? [];
-      return rawResults.slice(0, 5).map((item) => {
+      const genreIdMap: Record<number, string> = {
+        16: 'Animation',
+        18: 'Drama',
+        28: 'Action',
+        12: 'Adventure',
+        35: 'Comedy',
+        80: 'Crime',
+        99: 'Documentary',
+        14: 'Fantasy',
+        36: 'History',
+        27: 'Horror',
+        9648: 'Mystery',
+        10749: 'Romance',
+        878: 'Sci-Fi',
+        53: 'Thriller',
+        10759: 'Action & Adventure',
+        10765: 'Sci-Fi & Fantasy',
+      };
+      const rawResults = (body.results ?? []).filter((item) => item.media_type !== 'person');
+      const mapped = rawResults.slice(0, 8).map((item): TmdbCandidate => {
         const langCode = (item.original_language ?? '').trim().toLowerCase();
+        const genres = (item.genre_ids ?? [])
+          .map((gid) => genreIdMap[gid])
+          .filter((g): g is string => Boolean(g));
+        const isAnimation = (item.genre_ids ?? []).includes(16);
+        const isJapanese = langCode === 'ja' || (item.origin_country ?? []).includes('JP');
+        const resolvedMediaType: MediaType = item.mediaType
+          ? item.mediaType
+          : isAnimation && isJapanese
+            ? 'anime'
+            : item.media_type === 'tv'
+              ? 'tv'
+              : 'movie';
+        const rawDate = item.release_date ?? item.first_air_date;
         return {
           tmdbId: item.tmdbId ?? item.id ?? 0,
-          title: item.title ?? title,
+          mediaType: resolvedMediaType,
+          originCountry: item.origin_country,
+          title: item.title ?? item.name ?? title,
           year:
             item.year ??
-            (item.release_date && item.release_date.length >= 4
-              ? Number.parseInt(item.release_date.slice(0, 4), 10)
+            (rawDate && rawDate.length >= 4
+              ? Number.parseInt(rawDate.slice(0, 4), 10)
               : undefined),
-          genres: ['Drama'],
+          genres: genres.length > 0 ? genres : ['Drama'],
           language: langCode ? (langMap[langCode] ?? langCode.toUpperCase()) : undefined,
           posterPath: item.posterPath ?? item.poster_path ?? undefined,
           backdropPath: item.backdropPath ?? item.backdrop_path ?? undefined,
           synopsis: item.synopsis ?? item.overview ?? undefined,
         };
       });
+      if (year) {
+        mapped.sort((a, b) => {
+          const aDiff = a.year ? Math.abs(a.year - year) : 99;
+          const bDiff = b.year ? Math.abs(b.year - year) : 99;
+          return aDiff - bDiff;
+        });
+      }
+      if (mapped.length < 3) {
+        const localHits = await this.fallback.searchTitle(title, year);
+        const existingKeys = new Set(mapped.map((m) => `${m.mediaType ?? 'movie'}:${m.tmdbId}`));
+        for (const hit of localHits) {
+          const key = `${hit.mediaType ?? 'movie'}:${hit.tmdbId}`;
+          if (!existingKeys.has(key)) {
+            existingKeys.add(key);
+            mapped.push(hit);
+          }
+        }
+      }
+      return mapped.slice(0, 5);
     } catch (err) {
       if (err instanceof RateLimitError) {
         throw err;
@@ -320,6 +626,10 @@ export interface ParsedNoteLine {
   parsedTitle: string;
   parsedYear?: number;
   parsedRating?: number;
+  parsedSeason?: number;
+  parsedSeasonLabel?: string;
+  parsedEpisodeRange?: string;
+  parsedEpisodesWatched?: number;
   targetStatus?: 'watched' | 'watchlist';
   watchedDate?: string;
   confidence: number;
@@ -347,6 +657,10 @@ export function parseNotesLine(rawLine: string): {
   rating?: number;
   targetStatus?: 'watched' | 'watchlist';
   watchedDate?: string;
+  seasonNumber?: number;
+  seasonLabel?: string;
+  episodeRange?: string;
+  episodesWatched?: number;
 } {
   let working = rawLine.trim();
   let targetStatus: 'watched' | 'watchlist' | undefined;
@@ -413,12 +727,57 @@ export function parseNotesLine(rawLine: string): {
     }
   }
 
+  // Extract TV / Anime season or episode markers (preserving movie titles like "Dune: Part Two")
+  let seasonNumber: number | undefined;
+  let seasonLabel: string | undefined;
+  let episodeRange: string | undefined;
+  let episodesWatched: number | undefined;
+
+  const epRangeMatch = working.match(
+    /(?:\s+|[-|]\s*)Ep(?:s|isodes?)?\.?\s*(\d{1,3})\s*[-–]\s*(\d{1,3})\s*$/i,
+  );
+  if (epRangeMatch) {
+    const startEp = Number.parseInt(epRangeMatch[1], 10);
+    const endEp = Number.parseInt(epRangeMatch[2], 10);
+    episodeRange = `Ep ${startEp}–${endEp}`;
+    if (endEp >= startEp) episodesWatched = endEp - startEp + 1;
+    working = working.slice(0, epRangeMatch.index).replace(/[-|]\s*$/, '').trim();
+  }
+
+  const completeMatch = working.match(/(?:\s+|[-|]\s*)(?:\(Complete Series\)|Complete Series)\s*$/i);
+  if (completeMatch) {
+    seasonLabel = 'Complete Series';
+    working = working.slice(0, completeMatch.index).replace(/[-|]\s*$/, '').trim();
+  } else {
+    const seasonMatch = working.match(
+      /(?:\s+|[-|]\s*)(?:S0*(\d{1,2})(?:\s*E0*(\d{1,3})\s*[-–]\s*E?0*(\d{1,3}))?|Season\s+(\d{1,2}))\s*$/i,
+    );
+    if (seasonMatch) {
+      const sNum = Number.parseInt(seasonMatch[1] ?? seasonMatch[4], 10);
+      if (Number.isFinite(sNum) && sNum > 0) {
+        seasonNumber = sNum;
+        seasonLabel = `Season ${sNum}`;
+      }
+      if (seasonMatch[2] && seasonMatch[3]) {
+        const startEp = Number.parseInt(seasonMatch[2], 10);
+        const endEp = Number.parseInt(seasonMatch[3], 10);
+        episodeRange = `Ep ${startEp}–${endEp}`;
+        if (endEp >= startEp) episodesWatched = endEp - startEp + 1;
+      }
+      working = working.slice(0, seasonMatch.index).replace(/[-|]\s*$/, '').trim();
+    }
+  }
+
   return {
     title: working.replace(/[-|]\s*$/, '').trim(),
     year,
     rating,
     targetStatus,
     watchedDate,
+    ...(seasonNumber !== undefined ? { seasonNumber } : {}),
+    ...(seasonLabel !== undefined ? { seasonLabel } : {}),
+    ...(episodeRange !== undefined ? { episodeRange } : {}),
+    ...(episodesWatched !== undefined ? { episodesWatched } : {}),
   };
 }
 
@@ -429,19 +788,25 @@ export function scoreCandidateConfidence(
 ): number {
   const a = parsedTitle.trim().toLowerCase();
   const b = candidate.title.trim().toLowerCase();
+  const pa = normalizePhoneticText(parsedTitle);
+  const pb = normalizePhoneticText(candidate.title);
   if (!a || !b) {
     return 0;
   }
 
   let score = 0;
-  if (a === b) {
+  if (a === b || (pa.length >= 4 && pa === pb)) {
     score = 0.85;
-  } else if (b.includes(a) || a.includes(b)) {
+  } else if (
+    b.includes(a) ||
+    a.includes(b) ||
+    (pa.length >= 4 && (pb.includes(pa) || pa.includes(pb)))
+  ) {
     score = 0.65;
   } else {
-    const tokensA = a.split(/\s+/);
-    const hits = tokensA.filter((t) => b.includes(t)).length;
-    score = (hits / tokensA.length) * 0.55;
+    const tokensA = pa.split(/\s+/).filter(Boolean);
+    const hits = tokensA.filter((t) => pb.includes(t) || b.includes(t)).length;
+    score = tokensA.length > 0 ? (hits / tokensA.length) * 0.55 : 0;
   }
 
   if (parsedYear && candidate.year) {
@@ -452,7 +817,7 @@ export function scoreCandidateConfidence(
     } else {
       score -= 0.25;
     }
-  } else if (!parsedYear && a === b) {
+  } else if (!parsedYear && (a === b || (pa.length >= 4 && pa === pb))) {
     score += 0.06;
   }
 
@@ -493,6 +858,10 @@ export class NotesImporter {
           parsedTitle: rawLine,
           parsedYear: parsed.year,
           parsedRating: parsed.rating,
+          parsedSeason: parsed.seasonNumber,
+          parsedSeasonLabel: parsed.seasonLabel,
+          parsedEpisodeRange: parsed.episodeRange,
+          parsedEpisodesWatched: parsed.episodesWatched,
           targetStatus: effectiveStatus,
           watchedDate: parsed.watchedDate,
           confidence: 0,
@@ -511,6 +880,10 @@ export class NotesImporter {
             parsedTitle: parsed.title,
             parsedYear: parsed.year,
             parsedRating: parsed.rating,
+            parsedSeason: parsed.seasonNumber,
+            parsedSeasonLabel: parsed.seasonLabel,
+            parsedEpisodeRange: parsed.episodeRange,
+            parsedEpisodesWatched: parsed.episodesWatched,
             targetStatus: effectiveStatus,
             watchedDate: parsed.watchedDate,
             confidence: 0.2,
@@ -523,7 +896,13 @@ export class NotesImporter {
         const top = candidates[0];
         const confidence = scoreCandidateConfidence(parsed.title, parsed.year, top);
         const existing = existingStore
-          ? await existingStore.findMatchingFilm(top.title, top.year, top.tmdbId)
+          ? await existingStore.findMatchingFilm(
+              top.title,
+              top.year,
+              top.tmdbId,
+              top.mediaType,
+              parsed.seasonNumber,
+            )
           : undefined;
 
         results.push({
@@ -532,6 +911,10 @@ export class NotesImporter {
           parsedTitle: parsed.title,
           parsedYear: parsed.year ?? top.year,
           parsedRating: parsed.rating,
+          parsedSeason: parsed.seasonNumber,
+          parsedSeasonLabel: parsed.seasonLabel,
+          parsedEpisodeRange: parsed.episodeRange,
+          parsedEpisodesWatched: parsed.episodesWatched,
           targetStatus: effectiveStatus,
           watchedDate: parsed.watchedDate,
           confidence,
@@ -548,6 +931,10 @@ export class NotesImporter {
             parsedTitle: parsed.title,
             parsedYear: parsed.year,
             parsedRating: parsed.rating,
+            parsedSeason: parsed.seasonNumber,
+            parsedSeasonLabel: parsed.seasonLabel,
+            parsedEpisodeRange: parsed.episodeRange,
+            parsedEpisodesWatched: parsed.episodesWatched,
             targetStatus: effectiveStatus,
             watchedDate: parsed.watchedDate,
             confidence: 0,
@@ -561,6 +948,10 @@ export class NotesImporter {
             parsedTitle: parsed.title,
             parsedYear: parsed.year,
             parsedRating: parsed.rating,
+            parsedSeason: parsed.seasonNumber,
+            parsedSeasonLabel: parsed.seasonLabel,
+            parsedEpisodeRange: parsed.episodeRange,
+            parsedEpisodesWatched: parsed.episodesWatched,
             targetStatus: effectiveStatus,
             watchedDate: parsed.watchedDate,
             confidence: 0,
@@ -587,32 +978,63 @@ export class NotesImporter {
       (line) => !line.skipped && (line.selectedCandidate || line.status === 'missing'),
     );
 
-    // Enrich candidates with full TMDB metadata (director, runtime, actors, franchise, devotional)
-    const detailsCache = new Map<number, Partial<TmdbCandidate>>();
-    if (this.metadata.fetchMovieDetails) {
-      const uniqueIds = Array.from(
-        new Set(
-          activeLines
-            .map((line) => line.selectedCandidate?.tmdbId)
-            .filter((id): id is number => Boolean(id && id > 0)),
-        ),
-      );
-      for (let i = 0; i < uniqueIds.length; i += 4) {
-        const batch = uniqueIds.slice(i, i + 4);
-        await Promise.all(
-          batch.map(async (tmdbId) => {
-            const detail = await this.metadata.fetchMovieDetails?.(tmdbId);
-            if (detail) {
-              detailsCache.set(tmdbId, detail);
-            }
-          }),
-        );
+    // Enrich candidates with full TMDB Movie / TV / Season metadata cleanly in batches
+    const detailsCache = new Map<string, Partial<TmdbCandidate>>();
+    const uniqueKeys = new Map<
+      string,
+      { tmdbId: number; mediaType: MediaType; seasonNumber?: number }
+    >();
+    for (const line of activeLines) {
+      const cand = line.selectedCandidate;
+      if (!cand?.tmdbId || cand.tmdbId <= 0) continue;
+      const mType = cand.mediaType ?? 'movie';
+      const ns = mType === 'movie' ? 'movie' : 'tv';
+      const key = `${ns}:${cand.tmdbId}:${line.parsedSeason ?? 'series'}`;
+      if (!uniqueKeys.has(key)) {
+        uniqueKeys.set(key, {
+          tmdbId: cand.tmdbId,
+          mediaType: mType,
+          seasonNumber: mType === 'movie' ? undefined : line.parsedSeason,
+        });
       }
+    }
+
+    const entries = Array.from(uniqueKeys.entries());
+    for (let i = 0; i < entries.length; i += 4) {
+      const batch = entries.slice(i, i + 4);
+      await Promise.all(
+        batch.map(async ([key, req]) => {
+          if (req.mediaType === 'movie') {
+            const detail = await this.metadata.fetchMovieDetails?.(req.tmdbId);
+            if (detail) detailsCache.set(key, detail);
+            return;
+          }
+          const tvDetail = await this.metadata.fetchTvDetails?.(req.tmdbId);
+          let combined: Partial<TmdbCandidate> | null = tvDetail ? { ...tvDetail } : null;
+          if (req.seasonNumber && this.metadata.fetchTvSeasonDetails) {
+            const seasonDetail = await this.metadata.fetchTvSeasonDetails(req.tmdbId, req.seasonNumber);
+            if (seasonDetail) {
+              combined = {
+                ...combined,
+                ...seasonDetail,
+                posterPath: seasonDetail.posterPath ?? combined?.posterPath,
+                synopsis: seasonDetail.synopsis || combined?.synopsis,
+              };
+            }
+          }
+          if (combined) detailsCache.set(key, combined);
+        }),
+      );
     }
 
     for (const line of activeLines) {
       const candidate = line.selectedCandidate;
-      const details = candidate?.tmdbId ? detailsCache.get(candidate.tmdbId) : undefined;
+      const candType = candidate?.mediaType ?? (line.parsedSeason ? 'tv' : 'movie');
+      const ns = candType === 'movie' ? 'movie' : 'tv';
+      const cacheKey = candidate?.tmdbId
+        ? `${ns}:${candidate.tmdbId}:${line.parsedSeason ?? 'series'}`
+        : '';
+      const details = cacheKey ? detailsCache.get(cacheKey) : undefined;
       const merged: Partial<TmdbCandidate> = {
         ...candidate,
         ...details,
@@ -621,13 +1043,19 @@ export class NotesImporter {
         keywords: details?.keywords ?? candidate?.keywords,
       };
 
-      const title = merged.title ?? line.parsedTitle.trim();
-      if (!title) {
+      const baseTitle = merged.title ?? line.parsedTitle.trim();
+      if (!baseTitle) {
         continue;
       }
+      const effectiveType: MediaType = merged.mediaType ?? candType;
+      const seasonSuffix =
+        effectiveType !== 'movie' && line.parsedSeason && !new RegExp(`season\\s*${line.parsedSeason}\\b`, 'i').test(baseTitle)
+          ? ` · ${line.parsedSeasonLabel ?? `Season ${line.parsedSeason}`}`
+          : '';
+      const title = `${baseTitle}${seasonSuffix}`;
 
       const classified = autoClassifyFilm({
-        title,
+        title: baseTitle,
         genres: merged.genres,
         synopsis: merged.synopsis,
         keywords: merged.keywords,
@@ -636,12 +1064,24 @@ export class NotesImporter {
       });
 
       const status = line.targetStatus ?? 'watched';
+      const epRuntime = merged.episodeRuntime;
+      const epCount = line.parsedEpisodesWatched ?? merged.episodeCount;
+      const computedRuntime =
+        merged.runtime ??
+        (effectiveType !== 'movie' && epRuntime && epCount ? epRuntime * epCount : undefined);
+
       const result = await store.addFilm({
         tmdbId: candidate?.tmdbId,
+        mediaType: effectiveType,
+        seasonNumber: line.parsedSeason ?? merged.seasonNumber,
+        seasonName: line.parsedSeasonLabel ?? merged.seasonName,
+        episodeCount: merged.episodeCount,
+        episodeRuntime: merged.episodeRuntime,
+        totalSeasons: merged.totalSeasons,
         title,
         year: merged.year ?? line.parsedYear,
         director: merged.director,
-        runtime: merged.runtime,
+        runtime: computedRuntime,
         posterPath: merged.posterPath,
         backdropPath: merged.backdropPath,
         posterDataUrl: merged.posterDataUrl,
@@ -660,6 +1100,10 @@ export class NotesImporter {
                 watchedAt: line.watchedDate ? `${line.watchedDate}T20:00:00.000Z` : now,
                 rating: line.parsedRating,
                 format: 'Streaming',
+                seasonNumber: line.parsedSeason ?? merged.seasonNumber,
+                seasonLabel: line.parsedSeasonLabel ?? merged.seasonName,
+                episodesWatched: line.parsedEpisodesWatched ?? merged.episodeCount,
+                episodeRange: line.parsedEpisodeRange,
               }
             : undefined,
       });

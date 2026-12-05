@@ -828,5 +828,25 @@
       "Suman",
       "Archana"
     ]
+  },
+  "228318": {
+    "tmdbId": 228318,
+    "title": "Sarvam Shakthi Mayam",
+    "year": 2023,
+    "director": "BVS Ravi",
+    "runtime": 300,
+    "overview": "The personal journey of an atheist writer and a dysfunctional family as they embark on a pilgrimage to visit all 18 Maha Shakti Peethas.",
+    "posterPath": "/AhTMk8mUaqOjqkcSBdtbCy71dax.jpg",
+    "backdropPath": "/kHpQlyjuBEnaMJAiC6mDhCAUvoY.jpg",
+    "genres": [
+      "Drama"
+    ],
+    "language": "Telugu",
+    "actors": [
+      "Sanjay Suri",
+      "Priyamani",
+      "Samir Soni",
+      "Ashlesha Thakur"
+    ]
   }
 }

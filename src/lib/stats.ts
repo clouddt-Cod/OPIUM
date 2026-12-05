@@ -23,9 +23,29 @@ export interface LibraryStats {
   languageBreakdown: BarDatum[];
   devotionalCount: number;
   nonDevotionalCount: number;
+  movieCount: number;
+  tvCount: number;
+  animeCount: number;
   decades: BarDatum[];
   monthlyScreenings: BarDatum[];
   formatBreakdown: Array<{ format: WatchFormat; count: number }>;
+}
+
+export function resolveWatchRuntimeMinutes(film?: Film, watch?: Watch): number {
+  if (!film) return 0;
+  if (watch?.watchRuntimeMinutes && watch.watchRuntimeMinutes > 0) {
+    return watch.watchRuntimeMinutes;
+  }
+  if (watch?.episodesWatched && watch.episodesWatched > 0 && film.episodeRuntime && film.episodeRuntime > 0) {
+    return watch.episodesWatched * film.episodeRuntime;
+  }
+  if (film.runtime && film.runtime > 0) {
+    return film.runtime;
+  }
+  if (film.episodeRuntime && film.episodeCount) {
+    return film.episodeRuntime * film.episodeCount;
+  }
+  return film.episodeRuntime ?? 0;
 }
 
 export function formatRuntimeHours(totalMinutes: number): string {
@@ -76,9 +96,7 @@ export function computeLibraryStats(
       watchesByFilm.set(watch.filmId, [watch]);
     }
     const film = filmById.get(watch.filmId);
-    if (film?.runtime) {
-      totalRuntimeMinutes += film.runtime;
-    }
+    totalRuntimeMinutes += resolveWatchRuntimeMinutes(film, watch);
     const watchYear = Number.parseInt(watch.watchedAt.slice(0, 4), 10);
     if (watchYear === currentYear) {
       watchedThisYearFilmIds.add(watch.filmId);
@@ -105,8 +123,8 @@ export function computeLibraryStats(
 
   // Count watched films with no watch row at least once in runtime if any exist
   for (const [filmId, film] of watchedFilmById.entries()) {
-    if (!watchesByFilm.has(filmId) && film.runtime) {
-      totalRuntimeMinutes += film.runtime;
+    if (!watchesByFilm.has(filmId)) {
+      totalRuntimeMinutes += resolveWatchRuntimeMinutes(film);
     }
   }
 
@@ -118,8 +136,16 @@ export function computeLibraryStats(
   const languageCounts = new Map<string, number>();
   let devotionalCount = 0;
   let nonDevotionalCount = 0;
+  let movieCount = 0;
+  let tvCount = 0;
+  let animeCount = 0;
 
   for (const film of activeFilms) {
+    const mType = film.mediaType ?? 'movie';
+    if (mType === 'anime') animeCount += 1;
+    else if (mType === 'tv') tvCount += 1;
+    else movieCount += 1;
+
     const langLabel = film.language?.trim() || 'Unspecified';
     languageCounts.set(langLabel, (languageCounts.get(langLabel) ?? 0) + 1);
 
@@ -187,6 +213,9 @@ export function computeLibraryStats(
     languageBreakdown: sortDesc(languageCounts.entries()),
     devotionalCount,
     nonDevotionalCount,
+    movieCount,
+    tvCount,
+    animeCount,
     decades: [...decadeCounts.entries()]
       .sort((a, b) => a[0].localeCompare(b[0]))
       .map(([label, count]) => ({ label, count })),

@@ -18,6 +18,7 @@ export function ArchiveOverlay({ isReadOnly, onClose, onOpenAccount }: ArchiveOv
   const [feedback, setFeedback] = useState<string | null>(null);
   const [syncingNow, setSyncingNow] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
+  const [showUtilities, setShowUtilities] = useState(false);
 
   useEffect(() => {
     setCuratorDraft(snapshot.settings.ownerName || 'OPIUM Archive');
@@ -55,7 +56,7 @@ export function ArchiveOverlay({ isReadOnly, onClose, onOpenAccount }: ArchiveOv
     link.href = url;
     link.download = `screening-room-${new Date().toISOString().slice(0, 10)}.json`;
     link.click();
-    URL.revokeObjectURL(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     setFeedback('Exported archive JSON.');
   };
 
@@ -121,7 +122,7 @@ export function ArchiveOverlay({ isReadOnly, onClose, onOpenAccount }: ArchiveOv
             </p>
           </div>
           <div>
-            <p className="text-5xl text-ivory tabular-nums">{stats.formattedRuntime}</p>
+            <p className="text-3xl text-ivory tabular-nums sm:text-5xl">{stats.formattedRuntime}</p>
             <p className="font-ui mt-1 text-xs text-ash">
               Screen time{stats.rewatchCount > 0 ? ` (${stats.rewatchCount} rewatches)` : ''}
             </p>
@@ -232,7 +233,7 @@ export function ArchiveOverlay({ isReadOnly, onClose, onOpenAccount }: ArchiveOv
                     onChange={(e) => setCuratorDraft(e.target.value)}
                     className="min-h-[40px] flex-1 bg-transparent text-ivory focus:outline-none"
                   />
-                  <button type="submit" className="font-medium text-emerald underline underline-offset-4">
+                  <button type="submit" className="min-h-[40px] px-1 font-medium text-emerald underline underline-offset-4">
                     Save
                   </button>
                 </div>
@@ -262,7 +263,7 @@ export function ArchiveOverlay({ isReadOnly, onClose, onOpenAccount }: ArchiveOv
                         type="button"
                         disabled={syncingNow}
                         onClick={handleSyncNow}
-                        className="inline-flex items-center gap-1.5 font-medium text-emerald underline underline-offset-4 disabled:opacity-60"
+                        className="inline-flex min-h-[40px] items-center gap-1.5 font-medium text-emerald underline underline-offset-4 disabled:opacity-60"
                       >
                         <RefreshCw className={`h-3.5 w-3.5 ${syncingNow ? 'animate-spin' : ''}`} />
                         {syncingNow ? 'Syncing' : 'Sync now'}
@@ -270,7 +271,7 @@ export function ArchiveOverlay({ isReadOnly, onClose, onOpenAccount }: ArchiveOv
                       <button
                         type="button"
                         onClick={handleSignOut}
-                        className="text-xs text-ash underline underline-offset-4 hover:text-ivory"
+                        className="inline-flex min-h-[40px] items-center text-xs text-ash underline underline-offset-4 hover:text-ivory"
                       >
                         Sign out
                       </button>
@@ -295,60 +296,73 @@ export function ArchiveOverlay({ isReadOnly, onClose, onOpenAccount }: ArchiveOv
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-6">
+            <div className="space-y-3">
               <button
                 type="button"
-                onClick={async () => {
-                  await libraryStore.loadSampleArchiveManually();
-                  setFeedback('Loaded 35 curated starter classics onto your shelf.');
-                }}
-                className="min-h-[44px] text-ivory underline decoration-emerald/40 underline-offset-8 hover:text-emerald"
+                onClick={() => setShowUtilities((prev) => !prev)}
+                aria-expanded={showUtilities}
+                className="inline-flex min-h-[40px] items-center text-left text-xs font-medium text-ash underline decoration-emerald/30 underline-offset-4 hover:text-ivory"
               >
-                Load starter classics
-              </button>
-              <button
-                type="button"
-                onClick={handleExport}
-                className="min-h-[44px] text-ivory underline decoration-emerald/40 underline-offset-8 hover:text-emerald"
-              >
-                Export JSON backup
-              </button>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="application/json,.json"
-                onChange={handleImport}
-                className="sr-only"
-              />
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                className="min-h-[44px] text-ivory underline decoration-emerald/40 underline-offset-8 hover:text-emerald"
-              >
-                Restore JSON
+                {showUtilities ? 'Hide shelf backup & data tools' : 'Shelf backup & data tools (JSON export, restore, reset)'}
               </button>
 
-              {confirmClear ? (
-                <button
-                  type="button"
-                  onClick={async () => {
-                    await libraryStore.clearAllData();
-                    setConfirmClear(false);
-                    setFeedback('Cleared local archive.');
-                  }}
-                  className="min-h-[44px] text-ember underline underline-offset-8"
-                >
-                  Confirm clear all
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setConfirmClear(true)}
-                  className="min-h-[44px] text-ash hover:text-ember"
-                >
-                  Clear local data
-                </button>
-              )}
+              {showUtilities ? (
+                <div className="flex flex-wrap items-center gap-6 rounded-[6px] border border-emerald/15 bg-[#F4DFBA]/40 px-4 py-2">
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await libraryStore.loadSampleArchiveManually();
+                      setFeedback('Loaded curated starter classics onto your shelf.');
+                    }}
+                    className="min-h-[44px] text-ivory underline decoration-emerald/40 underline-offset-8 hover:text-emerald"
+                  >
+                    Load starter classics
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleExport}
+                    className="min-h-[44px] text-ivory underline decoration-emerald/40 underline-offset-8 hover:text-emerald"
+                  >
+                    Export JSON backup
+                  </button>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="application/json,.json"
+                    onChange={handleImport}
+                    className="sr-only"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="min-h-[44px] text-ivory underline decoration-emerald/40 underline-offset-8 hover:text-emerald"
+                  >
+                    Restore JSON
+                  </button>
+
+                  {confirmClear ? (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await libraryStore.clearAllData();
+                        setConfirmClear(false);
+                        setFeedback('Cleared local archive.');
+                      }}
+                      className="min-h-[44px] text-ember underline underline-offset-8"
+                    >
+                      Confirm clear all
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmClear(true)}
+                      className="min-h-[44px] text-ash hover:text-ember"
+                    >
+                      Clear local data
+                    </button>
+                  )}
+                </div>
+              ) : null}
             </div>
 
             {feedback ? (

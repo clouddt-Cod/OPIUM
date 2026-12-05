@@ -35,10 +35,16 @@ export function parseLibraryBackup(jsonText: string): LibraryBackupPayload {
     throw new Error('Backup file is missing films or watches arrays.');
   }
 
-  const validFilms: Film[] = candidate.films.filter(
-    (item): item is Film =>
-      Boolean(item && typeof item.id === 'string' && typeof item.title === 'string'),
-  );
+  const validFilms: Film[] = candidate.films
+    .filter(
+      (item): item is Film =>
+        Boolean(item && typeof item.id === 'string' && typeof item.title === 'string'),
+    )
+    .map((item) => ({
+      ...item,
+      genres: Array.isArray(item.genres) ? item.genres : [],
+      listIds: Array.isArray(item.listIds) ? item.listIds : [],
+    }));
 
   const validWatches: Watch[] = candidate.watches.filter(
     (item): item is Watch =>

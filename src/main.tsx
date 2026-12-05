@@ -5,6 +5,7 @@ import '@fontsource/instrument-serif/400-italic.css';
 import '@fontsource/hanken-grotesk/400.css';
 import '@fontsource/hanken-grotesk/500.css';
 import '@fontsource/hanken-grotesk/600.css';
+import '@fontsource/courier-prime/400.css';
 import './styles/tokens.css';
 import { App } from './App';
 

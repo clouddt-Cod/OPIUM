@@ -7,6 +7,7 @@ import {
   type Destination,
 } from '@/lib/navigation';
 import { ScreeningRoomScene } from '@/components/Scene/ScreeningRoomScene';
+import { OpeningCurtain } from '@/components/Scene/OpeningCurtain';
 import { IndexOverlay } from '@/components/Scene/IndexOverlay';
 import { JournalOverlay } from '@/components/Scene/JournalOverlay';
 import { LogOverlay } from '@/components/Scene/LogOverlay';
@@ -42,9 +43,23 @@ export function App({ initialSearch }: AppProps) {
     (layer: Destination) => {
       const safeLayer: Destination = isReadOnly && layer === 'log' ? 'room' : layer;
       const nextSearch = buildDestinationSearch(search, safeLayer);
-      setSearch(nextSearch);
-      const nextUrl = `${window.location.pathname}${nextSearch}${window.location.hash}`;
-      window.history.pushState(null, '', nextUrl);
+      const apply = () => {
+        setSearch(nextSearch);
+        const nextUrl = `${window.location.pathname}${nextSearch}${window.location.hash}`;
+        window.history.pushState(null, '', nextUrl);
+      };
+      const docWithTransition = document as Document & {
+        startViewTransition?: (cb: () => void) => unknown;
+      };
+      if (typeof docWithTransition.startViewTransition === 'function') {
+        try {
+          docWithTransition.startViewTransition(apply);
+          return;
+        } catch {
+          // Fall back silently
+        }
+      }
+      apply();
     },
     [isReadOnly, search],
   );
@@ -97,6 +112,7 @@ export function App({ initialSearch }: AppProps) {
 
   return (
     <>
+      <OpeningCurtain enabled={activeLayer === 'room'} />
       <ScreeningRoomScene
         isReadOnly={isReadOnly}
         activeLayer={activeLayer}
@@ -111,7 +127,12 @@ export function App({ initialSearch }: AppProps) {
       ) : null}
 
       {activeLayer === 'journal' ? (
-        <JournalOverlay onClose={() => selectLayer('room')} onSelectFilm={handleJumpToFilm} />
+        <JournalOverlay
+          isReadOnly={isReadOnly}
+          onClose={() => selectLayer('room')}
+          onSelectFilm={handleJumpToFilm}
+          onOpenLog={() => selectLayer('log')}
+        />
       ) : null}
 
       {activeLayer === 'log' && !isReadOnly ? (
